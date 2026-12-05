@@ -27,7 +27,7 @@ router.post('/impersonate/return', middleware.requireJwtAuth, async (req, res) =
 
     res.clearCookie('impersonate_admin_id');
     res.status(200).json({ token });
-  } catch (error) {
+  } catch {
     res.status(500).json({ message: 'Error returning from impersonation' });
   }
 });
@@ -56,5 +56,6 @@ router.use('/skills', require('./skills'));
 router.use('/code-environments', require('./code'));
 router.use('/langfuse', require('./langfuse'));
 router.use('/audit-log', require('./audit'));
+router.use('/events', require('./events'));
 
 module.exports = router;

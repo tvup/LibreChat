@@ -78,6 +78,7 @@ const isOpenIdReuseUser = (strategy, user, openIdReuseUserId) =>
   strategy !== 'openidJwt' || getAuthenticatedUserId(user) === openIdReuseUserId;
 
 const requiredTwoFactorGate = createRequiredTwoFactorGate({
+  getAppConfig,
   clearCloudFrontCookies,
   getUserById,
   warn: (message) => logger.warn(message),

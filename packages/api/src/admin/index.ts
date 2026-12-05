@@ -9,6 +9,8 @@ export { createAdminSkillsSyncAccess, createAdminSkillsSyncHandlers } from './sk
 export { createAdminUsersHandlers } from './users';
 export { createAdminAuditLogHandlers } from './auditLog';
 export { createAdminCodeEnvironmentHandlers } from './code';
+export { createAdminDeadLetterHandlers } from './dead';
+export { createAdminConnectionHandlers } from './connections';
 export { buildAuditContext } from './context';
 export { cascadeStep, runCascade } from './cascade';
 export {
@@ -46,4 +48,6 @@ export * as adminMcpService from './mcpService';
 export * as adminTransactionService from './transactionService';
 export * as adminModelOverrideService from './modelOverrideService';
 export * as adminSocialMappingService from './socialMappingService';
+export type { AdminDeadLetterDeps } from './dead';
+export type { AdminConnectionDeps } from './connections';
 export type { AdminAuditEmitter, AdminAuditEvent, RecordAuditEntry } from './audit';

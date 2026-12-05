@@ -1,4 +1,6 @@
 import { createPermissionPrincipalMethods, type PermissionPrincipalStorage } from './provisioning';
+import { createPlaygroundMethods } from './playground';
+import { settleWrites } from '~/utils/writes';
 export type {
   PermissionPrincipalStorage,
   PermissionPrincipalChange,
@@ -17,13 +19,20 @@ export type {
   SubagentContentAppendResult,
 } from './subagentContent';
 import type { ToolApprovalGrantStorage } from 'librechat-data-provider';
-import type { ScheduleMCPConsentStorage } from './scheduleConsent';
 import type { ClearFileCodeEnvRefsParams } from '~/types/file';
 import type { FileStorageMethods } from './fileStorage';
 import { createToolApprovalGrantMethods } from './toolApprovalGrant';
-import { createScheduleMCPConsentStorage } from './scheduleConsent';
-export { createScheduleMCPConsentStorage } from './scheduleConsent';
-export type { ScheduleMCPConsentStorage, ScheduleConsentSnapshot } from './scheduleConsent';
+export {
+  createScheduleMCPConsentStorage,
+  createAgentKeyMCPConsentStorage,
+  createSubscriptionGrantStorage,
+} from './runGrant';
+export type {
+  RunGrantStorage,
+  RunGrantSnapshot,
+  ScheduleMCPConsentStorage,
+  ScheduleConsentSnapshot,
+} from './runGrant';
 import type {
   FileMethods,
   FileOwnerScope,
@@ -48,7 +57,12 @@ import {
   createRefreshTokenBridgeMethods,
   type RefreshTokenBridgeMethods,
 } from './refreshTokenBridge';
-import { createSessionMethods, DEFAULT_REFRESH_TOKEN_EXPIRY, type SessionMethods } from './session';
+import {
+  createSessionMethods,
+  REFRESH_TOKEN_ROTATED,
+  DEFAULT_REFRESH_TOKEN_EXPIRY,
+  type SessionMethods,
+} from './session';
 import { createPasskeyMethods, type PasskeyMethods } from './passkey';
 import { createUserMethods, DEFAULT_SESSION_EXPIRY, type UserMethods } from './user';
 import { createTokenMethods, type TokenMethods } from './token';
@@ -160,6 +174,8 @@ import {
   type ParentSubagentThreadRecord,
 } from './conversation';
 import { createChatProjectMethods, type ChatProjectMethods } from './chatProject';
+import { createConversationMetadataMethods } from './conversationMetadata';
+import type { ConversationMetadataMethods } from './conversationMetadata';
 export type {
   AssignConversationToProjectResult,
   ChatProjectSortBy,
@@ -173,6 +189,7 @@ export type {
 /* Tier 3 — Complex (heavier injection) */
 import {
   createTxMethods,
+  getEndpointTokenConfigEntry,
   type TxMethods,
   type TxDeps,
   tokenValues,
@@ -231,6 +248,7 @@ import {
   type AgentTriggerProducerLeaseStatus,
   type AgentEventActorReceiptMetric,
   type AgentEventActorReceiptStorageMetrics,
+  type AgentEventItemDelivery,
 } from './triggerDelivery';
 import { createSkillSyncMethods, type SkillSyncMethods } from './skillSync';
 import { createSkillLifecycleMethods, type SkillLifecycleMethods } from './skillLifecycle';
@@ -274,6 +292,7 @@ export {
   RoleDeletionError,
   MCPAuthorityProofError,
   MAX_MCP_AUTHORITY_TARGETS,
+  REFRESH_TOKEN_ROTATED,
   DEFAULT_REFRESH_TOKEN_EXPIRY,
   DEFAULT_SESSION_EXPIRY,
   createMCPAuthorityBootRevision,
@@ -282,7 +301,14 @@ export {
   createMCPAuthorityDatabaseSourceRevision,
   digestMCPAuthorityValue,
 };
-export { tokenValues, cacheTokenValues, premiumTokenValues, defaultRate, createTxMethods };
+export {
+  tokenValues,
+  cacheTokenValues,
+  premiumTokenValues,
+  defaultRate,
+  createTxMethods,
+  getEndpointTokenConfigEntry,
+};
 export { permissionBitSupersets, PERM_BITS_WRITE_ATTEMPTS };
 export { CLIENT_MESSAGE_SELECT, SUBAGENT_TRANSCRIPT_SOURCE_BYTE_LIMIT };
 export {
@@ -316,7 +342,9 @@ export {
   AgentQueuedTurnLaneRetiredError,
 };
 
-export type AllMethods = PermissionPrincipalStorage &
+export type AllMethods = {
+  withRoleRecovery: (invalidate: (tenantId?: string) => Promise<void>) => RoleMethods;
+} & PermissionPrincipalStorage &
   SubagentContentMethods &
   ToolApprovalGrantStorage &
   UserMethods &
@@ -354,8 +382,10 @@ export type AllMethods = PermissionPrincipalStorage &
   PresetMethods &
   ConversationTagMethods &
   ConversationImportMethods &
+  ReturnType<typeof createPlaygroundMethods> &
   MessageMethods &
   ConversationMethods &
+  ConversationMetadataMethods &
   ChatProjectMethods &
   TxMethods &
   TransactionMethods &
@@ -366,7 +396,6 @@ export type AllMethods = PermissionPrincipalStorage &
   SkillLifecycleMethods &
   AgentTriggerDeliveryMethods &
   AgentQueuedTurnMethods &
-  ScheduleMCPConsentStorage &
   ScheduleMethods &
   AgentMethods &
   ConfigMethods &
@@ -393,6 +422,8 @@ export interface CreateMethodsDeps {
   getMCPAppMessageBudget?: () => Promise<number | undefined>;
   /** Recognizes agent skill IDs supplied by an external, non-database registry. */
   isExternalSkillId?: AgentDeps['isExternalSkillId'];
+  /** Whether the deployment serves shared links; omitted means enabled. */
+  allowSharedLinks?: boolean;
 }
 
 /**
@@ -423,7 +454,10 @@ export function createMethods(
     createStructuredTransaction: transactionMethods.createStructuredTransaction,
   });
 
+  const playground = createPlaygroundMethods(mongoose);
   const messageMethods = createMessageMethods(mongoose, {
+    readPlaygroundHistory: playground.readPlaygroundHistory,
+    readPlaygroundMessage: playground.readPlaygroundMessage,
     getMCPAppMessageBudget: deps.getMCPAppMessageBudget,
   });
 
@@ -437,6 +471,7 @@ export function createMethods(
   });
 
   const conversationMethods = createConversationMethods(mongoose, {
+    allowSharedLinks: deps.allowSharedLinks,
     getMessages: messageMethods.getMessages,
     deleteMessages: messageMethods.deleteMessages,
     searchMessages: messageMethods.searchMessages,
@@ -526,12 +561,19 @@ export function createMethods(
   // are created before prompt methods so prompt methods can resolve ACL principals.
   // The membership hook is late-bound: prompt methods do not exist yet here.
   const promptAccessInvalidator: { current?: () => Promise<void> } = {};
-  const roleDeps: RoleDeps = { getCache: deps.getCache };
+  function withRoleRecovery(invalidate?: (tenantId?: string) => Promise<void>): RoleMethods {
+    return createRoleMethods(mongoose, {
+      getCache: deps.getCache,
+      async invalidateRecoveredRole(tenantId) {
+        await settleWrites([invalidate?.(tenantId), promptAccessInvalidator.current?.()]);
+      },
+    });
+  }
   const userGroupDeps: UserGroupDeps = {
     getCache: deps.getCache,
     onMemberGroupsInvalidated: () => promptAccessInvalidator.current?.(),
   };
-  const roleMethods = createRoleMethods(mongoose, roleDeps);
+  const roleMethods = withRoleRecovery();
   const userGroupMethods = createUserGroupMethods(mongoose, userGroupDeps);
 
   const promptDeps: PromptDeps = {
@@ -579,6 +621,7 @@ export function createMethods(
     ...createResourceLockMethods(mongoose),
     ...createSubagentContentMethods(mongoose),
     ...createPasskeyMethods(mongoose),
+    withRoleRecovery,
     ...roleMethods,
     ...createKeyMethods(mongoose),
     ...createFileMethods(mongoose),
@@ -612,7 +655,9 @@ export function createMethods(
     ...createConversationTagMethods(mongoose),
     ...createConversationImportMethods(mongoose),
     ...messageMethods,
+    ...playground,
     ...conversationMethods,
+    ...createConversationMetadataMethods(mongoose),
     ...createChatProjectMethods(mongoose),
     /* Tier 3 */
     ...txMethods,
@@ -625,7 +670,6 @@ export function createMethods(
     ...agentTriggerDeliveryMethods,
     ...agentQueuedTurnMethods,
     ...createScheduleMethods(mongoose),
-    ...createScheduleMCPConsentStorage(mongoose),
     /* Tier 5 */
     ...agentMethods,
     /* Config */
@@ -638,6 +682,8 @@ export function createMethods(
   };
 }
 
+export { ChatProjectError } from './chatProject';
+export type { ChatProjectErrorCode } from './chatProject';
 export {
   InvalidAvailableProjectFilesCursorError,
   parseAvailableProjectFilesCursor,
@@ -725,6 +771,7 @@ export type {
   AgentQueuedTurnMethods,
   AgentTriggerProducerLeaseStatus,
   AgentEventActorReceiptMetric,
+  AgentEventItemDelivery,
   AgentEventActorReceiptStorageMetrics,
   ScheduleMethods,
   AgentMethods,
@@ -742,4 +789,16 @@ export type {
 
 export { recordAgentEventActorReceiptMetric, setAgentEventActorReceiptMetricObserver };
 
+export {
+  InvalidFileCursorError,
+  encodeFileCursor,
+  decodeFileCursor,
+  buildCursorPredicate,
+  FILE_LIST_SORT_FIELDS,
+  TRASH_SORT_FIELDS,
+  SORT_ORDERS,
+} from './fileCursor';
+export type { CursorSortField, DecodedFileCursor } from './fileCursor';
+export type { ListFilesPageOptions } from './file';
+export type { ListTrashedFilesOptions } from './fileTrash';
 export { createToolFavoriteMethods } from './favorite';

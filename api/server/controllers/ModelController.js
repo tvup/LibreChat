@@ -1,4 +1,5 @@
 const { createModelsService, adminModelOverrideService } = require('@librechat/api');
+const { getUserKey, getUserKeyValues } = require('~/models');
 const {
   config,
   getAppConfig,
@@ -14,4 +15,5 @@ module.exports = createModelsService({
   loadAsyncEndpoints,
   defaultEndpointsConfig: config,
   filterModels: adminModelOverrideService.filterModelsConfig,
+  credentials: { getUserKey, getUserKeyValues },
 });
