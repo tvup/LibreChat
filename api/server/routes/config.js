@@ -172,6 +172,7 @@ function buildPostLoginPayload(appConfig) {
       isEnabled(process.env.ALLOW_ACCOUNT_DELETION),
     allowEmailChange: resolveEmailChangeSettings(appConfig?.emailChange).enabled,
     maxPasskeysPerUser: resolveMaxPasskeysPerUser(appConfig?.passkeys),
+    deviceAuthEnabled: appConfig?.deviceAuth?.enabled === true,
   };
 
   return payload;

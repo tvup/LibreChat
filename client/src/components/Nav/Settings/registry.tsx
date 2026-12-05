@@ -67,6 +67,7 @@ import ConnectedAccounts from './ConnectedAccounts';
 import CodeEnvironments from './CodeEnvironments';
 import About from '../SettingsTabs/About/About';
 import ApiKeys from '../SettingsTabs/ApiKeys';
+import Devices from '../SettingsTabs/Devices';
 import MemoryToggle from './MemoryToggle';
 import { TTSEndpoints } from '~/common';
 import store from '~/store';
@@ -757,6 +758,15 @@ export const registry: SettingEntry[] = [
     labelKey: 'com_ui_settings_label_agent_api_keys',
     show: (ctx) => ctx.hasRemoteAgents,
     Component: ApiKeys,
+  },
+  {
+    id: 'deviceSessions',
+    tab: DATA,
+    section: 'apiKeys',
+    labelKey: 'com_ui_device_sessions',
+    keywords: ['device', 'cli', 'terminal', 'lcc', 'sign in', 'token', 'sessions'],
+    show: (ctx) => ctx.deviceAuthEnabled,
+    Component: Devices,
   },
   {
     id: 'revokeKeys',

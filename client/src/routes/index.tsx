@@ -19,6 +19,7 @@ import MarketplaceRoute from './Marketplace';
 import { codeSetupRoute } from './CodeSetup';
 import LoginLayout from './Layouts/Login';
 import dashboardRoutes from './Dashboard';
+import Device from '~/components/Device';
 import WithRum from '~/lib/rum/WithRum';
 import ShareRoute from './ShareRoute';
 import ChatRoute from './ChatRoute';
@@ -148,6 +149,10 @@ export const router = createBrowserRouter(
             },
             dashboardRoutes,
             codeSetupRoute,
+            {
+              path: 'device',
+              element: <Device />,
+            },
             {
               path: '/',
               element: <Root />,

@@ -42,6 +42,7 @@ export function useSettingsContext(): SettingsContextValue {
   const emailEnabled = startupConfig?.emailEnabled === true;
   const allowEmailChange = startupConfig?.allowEmailChange === true;
   const passkeyLoginEnabled = startupConfig?.passkeyLoginEnabled === true;
+  const deviceAuthEnabled = startupConfig?.deviceAuthEnabled === true;
   /** Also while a stored grant outlives its app, so it can still be disconnected. */
   const hasPullRequestConnect =
     pullRequestConnection?.connected === true ||
@@ -81,6 +82,7 @@ export function useSettingsContext(): SettingsContextValue {
       hasMemoryOptOut,
       hasStatefulCodeSessions,
       hasRemoteAgents: hasRemoteAgentsBool,
+      deviceAuthEnabled,
       hasUserProvidedEndpoints,
       hasMultiConvo: hasMultiConvoBool,
       hasPrompts: hasPromptsBool,
@@ -109,6 +111,7 @@ export function useSettingsContext(): SettingsContextValue {
       hasMemoryOptOut,
       hasStatefulCodeSessions,
       hasRemoteAgentsBool,
+      deviceAuthEnabled,
       hasUserProvidedEndpoints,
       hasMultiConvoBool,
       hasPromptsBool,

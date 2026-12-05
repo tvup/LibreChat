@@ -29,6 +29,24 @@ cache: true
 #   cloudfrontMs: 15000  # CloudFront signed-cookie refresh
 #   uploadConcurrency: 3 # project files uploaded at once (1 to 10)
 
+# Device sign-in for command-line clients (OAuth 2.0 Device Authorization Grant, RFC 8628).
+# A CLI calls POST /oauth/device/code, shows the user a code, and polls POST /oauth/token
+# while the user approves it at <DOMAIN_CLIENT>/device. The CLI then sends
+# `Authorization: Bearer <access_token>` to /api/* and the Remote Agents API, acting as
+# the approving user, and renews with POST /oauth/refresh (refresh tokens rotate on use).
+# Users see and revoke signed-in devices under Settings > Data controls. Disabling the
+# block stops new sign-ins and rejects existing device tokens. Every field except
+# `enabled` is optional and defaults to the value shown.
+# deviceAuth:
+#   enabled: true
+#   codeTtlSeconds: 900               # how long a user code can be approved
+#   pollIntervalSeconds: 5            # minimum seconds between token polls
+#   accessTokenTtlSeconds: 3600
+#   refreshTokenTtlSeconds: 2592000   # 30 days, extended on each refresh
+#   clients:                          # client_id values allowed to start a sign-in
+#     - id: lcc
+#       name: lcc CLI                 # shown on the approval page
+
 # Chat Projects: the ceilings a single project may reach. Every field is optional and
 # defaults to the value shown, which is the behavior when the block is absent.
 projects:

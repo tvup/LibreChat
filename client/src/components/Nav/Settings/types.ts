@@ -45,6 +45,7 @@ export interface SettingsContextValue {
   hasMemoryOptOut: boolean;
   hasStatefulCodeSessions: boolean;
   hasRemoteAgents: boolean;
+  deviceAuthEnabled: boolean;
   hasUserProvidedEndpoints: boolean;
   hasMultiConvo: boolean;
   hasPrompts: boolean;

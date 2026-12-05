@@ -11,6 +11,7 @@ const ctx: SettingsContextValue = {
   hasMemoryOptOut: false,
   hasStatefulCodeSessions: false,
   hasRemoteAgents: false,
+  deviceAuthEnabled: false,
   hasUserProvidedEndpoints: false,
   hasMultiConvo: false,
   hasPrompts: false,

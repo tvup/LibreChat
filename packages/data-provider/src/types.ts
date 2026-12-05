@@ -392,6 +392,35 @@ export type TAgentApiKeyListResponse = {
   keys: TAgentApiKeyListItem[];
 };
 
+/** A pending CLI sign-in awaiting the signed-in user's approval (RFC 8628). */
+export type TDeviceAuthorization = {
+  userCode: string;
+  clientId: string;
+  clientName: string;
+  scopes: string[];
+  expiresAt: string;
+};
+
+export type TDeviceAuthorizationDecision = {
+  userCode: string;
+  approve: boolean;
+};
+
+export type TDeviceAuthorizationDecisionResponse = {
+  status: 'approved' | 'denied';
+};
+
+/** A CLI client signed in through the device flow. */
+export type TDeviceSession = {
+  id: string;
+  clientId: string;
+  clientName: string;
+  scopes: string[];
+  grantedAt: string;
+  lastUsedAt?: string;
+  expiresAt: string;
+};
+
 export type TUpdateConversationRequest = {
   conversationId: string;
   title: string;

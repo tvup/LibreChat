@@ -102,6 +102,9 @@ export enum QueryKeys {
   runningConversation = 'runningConversation',
   /* Agent API Keys */
   agentApiKeys = 'agentApiKeys',
+  /* Device sign-in (CLI clients) */
+  deviceAuthorization = 'deviceAuthorization',
+  deviceSessions = 'deviceSessions',
   /* Skills */
   skills = 'skills',
   skill = 'skill',

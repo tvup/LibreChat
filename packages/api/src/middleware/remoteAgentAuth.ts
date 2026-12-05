@@ -17,6 +17,7 @@ import {
 } from '../auth/openidRoleSync';
 import { clearOidcAccessTokenCache, extractBearerToken, verifyOidcAccessToken } from '../auth/oidc';
 import { findOpenIDUser, getOpenIdEmail, normalizeOpenIdIssuer } from '../auth/openid';
+import { isDeviceAccessRequest } from '../device/auth';
 import { tenantContextMiddleware } from './tenant';
 
 export interface RemoteAgentAuthDeps {
@@ -28,6 +29,8 @@ export interface RemoteAgentAuthDeps {
   getAppConfig: (options?: GetAppConfigOptions) => Promise<AppConfig>;
   /** Records role changes made by OpenID role sync; fail-open. */
   recordAuditEntry?: RecordAuditEntry;
+  /** Authenticates device-flow access tokens (`lcat_…`); omitted, those tokens are not accepted. */
+  deviceBearerAuth?: RequestHandler;
 }
 
 type OidcConfig = NonNullable<
@@ -378,6 +381,7 @@ export function createRemoteAgentAuth({
   isPrincipalActive,
   getAppConfig,
   recordAuditEntry,
+  deviceBearerAuth,
 }: RemoteAgentAuthDeps): RequestHandler {
   /**
    * Annotated as `express.Request` (and helpers below take the same type)
@@ -388,6 +392,19 @@ export function createRemoteAgentAuth({
    * augmentation, so a direct return would mismatch on `user`.
    */
   const handler = async (req: Request, res: Response, next: NextFunction) => {
+    if (deviceBearerAuth && isDeviceAccessRequest(req)) {
+      /** Device tokens are governed by `deviceAuth`, not by the remote API key/OIDC policy. */
+      await Promise.resolve(
+        deviceBearerAuth(req, res, (err?: unknown) => {
+          if (err != null) {
+            next(err);
+            return;
+          }
+          continueWithAuthenticatedTenantContext(req, res, next);
+        }),
+      );
+      return;
+    }
     try {
       const initialConfigOptions = getConfigOptions(req);
       const config = await getAppConfig(initialConfigOptions);

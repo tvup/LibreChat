@@ -49,6 +49,12 @@ services:
       - ./api/server/controllers/EndpointController.js:/app/api/server/controllers/EndpointController.js
       - ./api/strategies/socialLogin.js:/app/api/strategies/socialLogin.js
       - ./api/server/routes/user.js:/app/api/server/routes/user.js
+      - ./api/server/routes/device.js:/app/api/server/routes/device.js
+      - ./api/server/routes/oauthDevice.js:/app/api/server/routes/oauthDevice.js
+      - ./api/server/services/DeviceAuth.js:/app/api/server/services/DeviceAuth.js
+      - ./api/server/middleware/requireJwtAuth.js:/app/api/server/middleware/requireJwtAuth.js
+      - ./api/server/middleware/limiters/deviceAuthLimiter.js:/app/api/server/middleware/limiters/deviceAuthLimiter.js
+      - ./api/server/routes/agents/middleware.js:/app/api/server/routes/agents/middleware.js
       - ./client/dist:/app/client/dist
       - ./client/public/pages:/app/client/public/pages
       - ./api/app/clients/tools/structured/FluxAPI.js:/app/api/app/clients/tools/structured/FluxAPI.js

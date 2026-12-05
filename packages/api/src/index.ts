@@ -18,6 +18,7 @@ export * from './pulls';
 export * from './auth';
 /* API Keys */
 export * from './apiKeys';
+export * from './device';
 /* MCP */
 export * from './mcp/mcpConfig';
 export * from './mcp/capabilities';

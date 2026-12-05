@@ -17,7 +17,9 @@ const {
   createTermsRouteGate,
   createTermsAcceptanceGate,
   isTwoFactorEnrollmentRequired,
+  isDeviceAccessRequest,
 } = require('@librechat/api');
+const { deviceBearerAuth } = require('~/server/services/DeviceAuth');
 const { getAppConfig } = require('~/server/services/Config');
 const { getUserById } = require('~/models');
 
@@ -90,6 +92,17 @@ const requireTermsAcceptance = createTermsAcceptanceGate({ getAppConfig }, { env
 /** For a GET route that starts a flow, which the gate above lets through as a read. */
 const requireTermsAcceptanceOnRead = createTermsRouteGate({ getAppConfig });
 
+/** The gates every authenticated `requireJwtAuth` request passes once `req.user` is set. */
+const continueAuthenticated = (req, res, next) =>
+  requiredTwoFactorGate(req, res, next, () => {
+    tenantContextMiddleware(req, res, (tenantErr) => {
+      if (tenantErr) {
+        return next(tenantErr);
+      }
+      afterTermsGate(requireJwtTermsAcceptance, refreshCloudFrontCookies)(req, res, next);
+    });
+  });
+
 /**
  * Custom Middleware to handle JWT authentication, with support for OpenID token reuse.
  * Switches between JWT and OpenID authentication based on cookies and environment settings.
@@ -99,6 +112,11 @@ const requireTermsAcceptanceOnRead = createTermsRouteGate({ getAppConfig });
  * for downstream Mongoose tenant isolation and structured logging.
  */
 const requireJwtAuth = (req, res, next) => {
+  if (isDeviceAccessRequest(req)) {
+    return deviceBearerAuth(req, res, (err) =>
+      err ? next(err) : continueAuthenticated(req, res, next),
+    );
+  }
   const {
     tokenProvider,
     tokenSource,
@@ -210,14 +228,7 @@ const requireJwtAuth = (req, res, next) => {
       req.user = user;
       req.authStrategy = strategy;
       logFallbackSuccess(strategy);
-      return requiredTwoFactorGate(req, res, next, () => {
-        tenantContextMiddleware(req, res, (tenantErr) => {
-          if (tenantErr) {
-            return next(tenantErr);
-          }
-          afterTermsGate(requireJwtTermsAcceptance, refreshCloudFrontCookies)(req, res, next);
-        });
-      });
+      return continueAuthenticated(req, res, next);
     })(req, res, next);
   };
 

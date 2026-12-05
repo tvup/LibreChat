@@ -3944,6 +3944,8 @@ export type TStartupConfig = {
   passkeyLoginEnabled: boolean;
   /** Per-account passkey enrollment cap, from `passkeys.perUserMax`; post-login only. */
   maxPasskeysPerUser?: number;
+  /** Whether CLI device sign-in (`deviceAuth.enabled`) is on; post-login only. */
+  deviceAuthEnabled?: boolean;
   /** What one chat list filter request may name (`conversationList`), resolved from the
    *  deployment's base config as the list route resolves it; post-login only. */
   conversationListLimits?: TConversationListConfig;
@@ -4590,6 +4592,42 @@ export const openIdDiscoverySchema = z.object({
 });
 
 export type TOpenIdDiscoveryConfig = z.infer<typeof openIdDiscoverySchema>;
+export const deviceAuthClientSchema = z
+  .object({
+    /** Value the client sends as `client_id`. */
+    id: z
+      .string()
+      .trim()
+      .min(1)
+      .max(128)
+      .regex(/^[\w.-]+$/),
+    /** Name shown to the user on the approval page. */
+    name: z.string().trim().min(1).max(100),
+  })
+  .strict();
+
+/** OAuth 2.0 Device Authorization Grant (RFC 8628) for CLI clients such as lcc. */
+export const deviceAuthConfigSchema = z
+  .object({
+    enabled: z.boolean().default(false),
+    codeTtlSeconds: z.number().int().min(60).max(3600).default(900),
+    pollIntervalSeconds: z.number().int().min(1).max(60).default(5),
+    accessTokenTtlSeconds: z.number().int().min(60).max(86_400).default(3600),
+    refreshTokenTtlSeconds: z
+      .number()
+      .int()
+      .min(3600)
+      .max(31_536_000)
+      .default(30 * 86_400),
+    clients: z
+      .array(deviceAuthClientSchema)
+      .min(1)
+      .default(() => [{ id: 'lcc', name: 'lcc CLI' }]),
+  })
+  .strict();
+
+export type TDeviceAuthConfig = z.infer<typeof deviceAuthConfigSchema>;
+
 export const chatProjectsConfigSchema = z
   .object({
     /** Maximum number of reference files attached to one Chat Project. Defaults to 50. */
@@ -4710,6 +4748,7 @@ export const configSchema = z.object({
   projects: chatProjectsConfigSchema,
   ocr: ocrSchema.optional(),
   webSearch: webSearchSchema.optional(),
+  deviceAuth: deviceAuthConfigSchema.optional(),
   githubCompare: z
     .object({
       enabled: z.boolean().default(false),
