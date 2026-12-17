@@ -33,6 +33,38 @@ router.get('/debug-stores', async (req, res) => {
   }
 });
 
+/** Iterates a Keyv store, yielding [key, value] with the namespace prefix removed. */
+async function* iterateStore(store) {
+  if (typeof store.iterator === 'function') {
+    yield* store.iterator();
+    return;
+  }
+  const innerStore = store.opts?.store;
+  if (innerStore && typeof innerStore.iterator === 'function') {
+    yield* innerStore.iterator(store.opts?.namespace);
+  }
+}
+
+/**
+ * Violation stores hold numeric scores per user. Some share their namespace with
+ * non-violation data (e.g. convo_access caches "authorized" access markers), so
+ * only finite numbers count as violations.
+ */
+const isViolationScore = (value) =>
+  value !== null &&
+  value !== '' &&
+  Number.isFinite(typeof value === 'number' ? value : Number(value));
+
+/** Strips a `type:` prefix (used when USE_REDIS is enabled) from a violation key. */
+const keyToUserId = (key, type) => {
+  let str = String(key);
+  const prefix = `${type}:`;
+  if (str.startsWith(prefix)) {
+    str = str.slice(prefix.length);
+  }
+  return str.replace(/^:+/, '').split(':')[0];
+};
+
 router.get('/violations', async (req, res) => {
   try {
     const getLogStores = require('~/cache/getLogStores');
@@ -41,17 +73,10 @@ router.get('/violations', async (req, res) => {
 
     for (const violationType of Object.values(ViolationTypes)) {
       try {
-        const store = getLogStores(violationType);
         let count = 0;
-        const innerStore = store.opts?.store;
-
-        if (innerStore && typeof innerStore.iterator === 'function') {
-          const ns = store.opts?.namespace;
-          const iterator = innerStore.iterator(ns);
-          if (iterator) {
-            for await (const _entry of iterator) {
-              count++;
-            }
+        for await (const [, value] of iterateStore(getLogStores(violationType))) {
+          if (violationType === ViolationTypes.GENERAL || isViolationScore(value)) {
+            count++;
           }
         }
 
@@ -67,28 +92,6 @@ router.get('/violations', async (req, res) => {
   }
 });
 
-/** Iterates a Keyv store, yielding [key, value] with the namespace prefix removed. */
-async function* iterateStore(store) {
-  if (typeof store.iterator === 'function') {
-    yield* store.iterator();
-    return;
-  }
-  const innerStore = store.opts?.store;
-  if (innerStore && typeof innerStore.iterator === 'function') {
-    yield* innerStore.iterator(store.opts?.namespace);
-  }
-}
-
-/** Strips a `type:` prefix (used when USE_REDIS is enabled) from a violation key. */
-const keyToUserId = (key, type) => {
-  let str = String(key);
-  const prefix = `${type}:`;
-  if (str.startsWith(prefix)) {
-    str = str.slice(prefix.length);
-  }
-  return str.replace(/^:+/, '').split(':')[0];
-};
-
 router.get('/violations/:type', async (req, res) => {
   try {
     const getLogStores = require('~/cache/getLogStores');
@@ -103,10 +106,10 @@ router.get('/violations/:type', async (req, res) => {
     if (type !== ViolationTypes.GENERAL) {
       try {
         for await (const [key, value] of iterateStore(getLogStores(type))) {
-          const count = typeof value === 'number' ? value : Number(value);
-          if (value === null || value === '' || !Number.isFinite(count)) {
-            continue; // e.g. convo_access caches "authorized" markers, not scores
+          if (!isViolationScore(value)) {
+            continue;
           }
+          const count = Number(value);
           const userId = keyToUserId(key, type);
           counts.set(userId, (counts.get(userId) ?? 0) + count);
         }
