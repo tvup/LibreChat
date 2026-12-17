@@ -1,5 +1,5 @@
 const express = require('express');
-const { adminLogService } = require('@librechat/api');
+const { adminLogService, isEnabled } = require('@librechat/api');
 
 const router = express.Router();
 
@@ -65,6 +65,63 @@ const keyToUserId = (key, type) => {
   return str.replace(/^:+/, '').split(':')[0];
 };
 
+/**
+ * Where each violation type gets the score it adds toward a ban, mirroring the
+ * logViolation call sites. A type logged from several places lists one getter per
+ * place; `undefined` means logViolation's default score of 1.
+ */
+const SCORE_SOURCES = {
+  logins: [
+    (e) => e.LOGIN_VIOLATION_SCORE,
+    (e) => e.TWO_FACTOR_TEMP_VIOLATION_SCORE ?? e.LOGIN_VIOLATION_SCORE,
+    (e) =>
+      e.TWO_FACTOR_SETUP_VIOLATION_SCORE ??
+      e.TWO_FACTOR_TEMP_VIOLATION_SCORE ??
+      e.LOGIN_VIOLATION_SCORE,
+  ],
+  registrations: [(e) => e.REGISTRATION_VIOLATION_SCORE],
+  reset_password_limit: [
+    (e) => e.RESET_PASSWORD_VIOLATION_SCORE,
+    (e) => e.RESET_PASSWORD_SUBMISSION_VIOLATION_SCORE,
+  ],
+  verify_email_limit: [
+    (e) => e.VERIFY_EMAIL_VIOLATION_SCORE,
+    (e) => e.VERIFY_EMAIL_SUBMISSION_VIOLATION_SCORE,
+    (e) => e.EMAIL_CHANGE_VIOLATION_SCORE,
+    (e) => e.EMAIL_CHANGE_SUBMISSION_IP_VIOLATION_SCORE,
+  ],
+  concurrent: [(e) => e.CONCURRENT_VIOLATION_SCORE],
+  non_browser: [(e) => e.NON_BROWSER_VIOLATION_SCORE ?? 20],
+  message_limit: [(e) => e.MESSAGE_VIOLATION_SCORE],
+  token_balance: [() => 0],
+  tts_limit: [(e) => e.TTS_VIOLATION_SCORE],
+  stt_limit: [(e) => e.STT_VIOLATION_SCORE],
+  convo_access: [(e) => e.CONVO_ACCESS_VIOLATION_SCORE ?? 0],
+  share_limit: [(e) => e.SHARE_VIOLATION_SCORE ?? 0],
+  tool_call_limit: [(e) => e.TOOL_CALL_VIOLATION_SCORE],
+  file_upload_limit: [
+    (e) => e.FILE_UPLOAD_VIOLATION_SCORE,
+    (e) => e.FORK_VIOLATION_SCORE,
+    (e) => e.IMPORT_VIOLATION_SCORE,
+  ],
+  illegal_model_request: [(e) => e.ILLEGAL_MODEL_REQ_SCORE ?? 1],
+};
+
+/** Highest score a violation type can add, or null for types that are not scored (general, ban). */
+const getViolationScore = (type) => {
+  const sources = SCORE_SOURCES[type];
+  if (!sources) {
+    return null;
+  }
+  return Math.max(
+    ...sources.map((get) => {
+      const raw = get(process.env);
+      const score = raw === undefined ? 1 : Number(raw);
+      return Number.isFinite(score) ? score : 1;
+    }),
+  );
+};
+
 router.get('/violations', async (req, res) => {
   try {
     const getLogStores = require('~/cache/getLogStores');
@@ -80,13 +137,20 @@ router.get('/violations', async (req, res) => {
           }
         }
 
-        results.push({ type: violationType, count });
+        results.push({ type: violationType, count, score: getViolationScore(violationType) });
       } catch {
-        results.push({ type: violationType, count: 0 });
+        results.push({ type: violationType, count: 0, score: getViolationScore(violationType) });
       }
     }
 
-    res.status(200).json(results.sort((a, b) => b.count - a.count));
+    const banEnabled = isEnabled(process.env.BAN_VIOLATIONS);
+    res
+      .status(200)
+      .json(
+        results
+          .map((r) => ({ ...r, banRelevant: banEnabled && r.score !== null && r.score > 0 }))
+          .sort((a, b) => b.count - a.count),
+      );
   } catch {
     res.status(500).json({ message: 'Error fetching violation logs' });
   }
