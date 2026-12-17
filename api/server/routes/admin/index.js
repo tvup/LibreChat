@@ -32,12 +32,26 @@ router.post('/impersonate/return', middleware.requireJwtAuth, async (req, res) =
   }
 });
 
-// All routes below require JWT auth + admin role
+/**
+ * Upstream's admin routes authenticate and gate themselves with capabilities, so a role granted
+ * those capabilities can use them without being ADMIN.
+ */
+router.use('/users', require('./users'));
+router.use('/roles', require('./roles'));
+router.use('/config', require('./config'));
+router.use('/grants', require('./grants'));
+router.use('/groups', require('./groups'));
+router.use('/skills', require('./skills'));
+router.use('/code-environments', require('./code'));
+router.use('/langfuse', require('./langfuse'));
+router.use('/audit-log', require('./audit'));
+router.use('/events', require('./events'));
+
+/** The fork's own admin routes are built for the ADMIN role, not for capabilities. */
 router.use(middleware.requireJwtAuth);
 router.use(requireAdmin);
 
 router.use('/dashboard', require('./dashboard'));
-router.use('/users', require('./users'));
 router.use('/banners', require('./banners'));
 router.use('/conversations', require('./conversations'));
 router.use('/files', require('./files'));
@@ -48,14 +62,5 @@ router.use('/mcp', require('./mcp'));
 router.use('/transactions', require('./transactions'));
 router.use('/social-mappings', require('./socialMappings'));
 router.use('/models', require('./models'));
-router.use('/roles', require('./roles'));
-router.use('/config', require('./config'));
-router.use('/grants', require('./grants'));
-router.use('/groups', require('./groups'));
-router.use('/skills', require('./skills'));
-router.use('/code-environments', require('./code'));
-router.use('/langfuse', require('./langfuse'));
-router.use('/audit-log', require('./audit'));
-router.use('/events', require('./events'));
 
 module.exports = router;

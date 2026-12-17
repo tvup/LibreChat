@@ -10,6 +10,7 @@ const {
   isRagEnabled,
   createAdminUsersHandlers,
   revokeUserCodeEnvironmentWorkers,
+  requireAdmin,
 } = require('@librechat/api');
 const {
   runAsSystem,
@@ -116,7 +117,7 @@ const SAFE_USER_FIELDS =
 
 router.use(requireJwtAuth, requireAdminAccess);
 
-router.get('/export/csv', async (req, res) => {
+router.get('/export/csv', requireReadUsers, async (req, res) => {
   try {
     const User = require('mongoose').models.User;
     const users = await User.find({}).select(SAFE_USER_FIELDS).lean().exec();
@@ -167,7 +168,7 @@ router.get('/bans', requireReadUsers, async (req, res) => {
   }
 });
 
-router.post('/bulk/ban', async (req, res) => {
+router.post('/bulk/ban', requireAdmin, async (req, res) => {
   try {
     const { userIds } = req.body;
     if (!Array.isArray(userIds) || userIds.length === 0) {
@@ -191,7 +192,7 @@ router.post('/bulk/ban', async (req, res) => {
   }
 });
 
-router.post('/bulk/delete', async (req, res) => {
+router.post('/bulk/delete', requireAdmin, async (req, res) => {
   try {
     const { userIds } = req.body;
     if (!Array.isArray(userIds) || userIds.length === 0) {
@@ -207,7 +208,7 @@ router.post('/bulk/delete', async (req, res) => {
   }
 });
 
-router.post('/bulk/role', async (req, res) => {
+router.post('/bulk/role', requireAdmin, async (req, res) => {
   try {
     const { userIds, role } = req.body;
     if (!Array.isArray(userIds) || userIds.length === 0) {
@@ -226,7 +227,7 @@ router.post('/bulk/role', async (req, res) => {
   }
 });
 
-router.post('/invite', async (req, res) => {
+router.post('/invite', requireAdmin, async (req, res) => {
   try {
     const { email, role } = req.body;
 
@@ -269,7 +270,7 @@ router.post('/invite', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireAdmin, async (req, res) => {
   try {
     const { name, email, password, role } = req.body;
 
@@ -313,7 +314,7 @@ router.post('/', async (req, res) => {
 router.get('/', requireReadUsers, upstreamHandlers.listUsers);
 router.get('/search', requireReadUsers, upstreamHandlers.searchUsers);
 
-router.get('/:userId', async (req, res) => {
+router.get('/:userId', requireReadUsers, async (req, res) => {
   try {
     const user = await adminUserService.getUserDetail(req.params.userId);
     if (!user) {
@@ -405,7 +406,7 @@ router.get('/:userId/activity', requireReadUsers, async (req, res) => {
   }
 });
 
-router.put('/:userId', async (req, res) => {
+router.put('/:userId', requireAdmin, async (req, res) => {
   try {
     const updated = await adminUserService.adminUpdateUser(req.params.userId, req.body);
     if (!updated) {
@@ -417,7 +418,7 @@ router.put('/:userId', async (req, res) => {
   }
 });
 
-router.delete('/:userId', async (req, res) => {
+router.delete('/:userId', requireAdmin, async (req, res) => {
   try {
     const result = await adminUserService.adminDeleteUser(req.params.userId);
     res.status(200).json(result);
@@ -426,7 +427,7 @@ router.delete('/:userId', async (req, res) => {
   }
 });
 
-router.post('/:userId/ban', async (req, res) => {
+router.post('/:userId/ban', requireAdmin, async (req, res) => {
   try {
     if (!isValidUserId(req.params.userId)) {
       return res.status(400).json({ message: 'Invalid user id' });
@@ -445,7 +446,7 @@ router.post('/:userId/ban', async (req, res) => {
   }
 });
 
-router.post('/:userId/unban', async (req, res) => {
+router.post('/:userId/unban', requireAdmin, async (req, res) => {
   try {
     if (!isValidUserId(req.params.userId)) {
       return res.status(400).json({ message: 'Invalid user id' });
@@ -457,7 +458,7 @@ router.post('/:userId/unban', async (req, res) => {
   }
 });
 
-router.post('/:userId/reset-password', async (req, res) => {
+router.post('/:userId/reset-password', requireAdmin, async (req, res) => {
   try {
     const { newPassword } = req.body;
     if (!newPassword || newPassword.length < 8) {
@@ -470,7 +471,7 @@ router.post('/:userId/reset-password', async (req, res) => {
   }
 });
 
-router.post('/:userId/impersonate', async (req, res) => {
+router.post('/:userId/impersonate', requireAdmin, async (req, res) => {
   try {
     const { setAuthTokens } = require('~/server/services/AuthService');
     const adminUserId = req.user._id.toString();
@@ -489,7 +490,7 @@ router.post('/:userId/impersonate', async (req, res) => {
   }
 });
 
-router.post('/:userId/balance', async (req, res) => {
+router.post('/:userId/balance', requireAdmin, async (req, res) => {
   try {
     const { amount, mode } = req.body;
     if (amount == null || !['add', 'set'].includes(mode)) {
