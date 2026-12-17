@@ -44,6 +44,12 @@ describe('sanitizeUserForResponse', () => {
     );
   });
 
+  it('keeps the preferred name the account settings read', () => {
+    const stored = { ...publicFields, preferredName: 'Test' };
+
+    expect(sanitizeUserForResponse(stored as unknown as IUser)).toEqual(stored);
+  });
+
   it('reads through a hydrated document', () => {
     const hydrated = {
       toObject: () => ({ ...publicFields, password: 'password-hash' }),

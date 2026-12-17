@@ -1,10 +1,12 @@
 const express = require('express');
+const { CacheKeys } = require('librechat-data-provider');
 const {
   rejectReservedPluginAuth,
   createUserPreferencesHandler,
   createDisplayNameHandler,
   preAuthTenantMiddleware,
   requirePreAuthTenantContext,
+  invalidateCachedAuthUserDoc,
 } = require('@librechat/api');
 const {
   updateUserPluginsController,
@@ -30,6 +32,7 @@ const {
 } = require('~/server/middleware');
 
 const settings = require('./settings');
+const { getLogStores } = require('~/cache');
 const { updateUserStatefulCodeEnvironment, updateUser } = require('~/models');
 
 const router = express.Router();
@@ -53,8 +56,10 @@ router.patch('/preferred-name', requireJwtAuth, async (req, res) => {
     if (typeof preferredName !== 'string') {
       return res.status(400).json({ message: 'preferredName must be a string' });
     }
-    const { updateUser } = require('~/models');
     await updateUser(req.user.id, { preferredName: preferredName.trim() });
+    await invalidateCachedAuthUserDoc(getLogStores(CacheKeys.AUTH_USER_DOC), {
+      userId: req.user.id,
+    });
     res.status(200).json({ preferredName: preferredName.trim() });
   } catch {
     res.status(500).json({ message: 'Error updating preferred name' });
