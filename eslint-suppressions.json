@@ -311,22 +311,6 @@
       "count": 11
     }
   },
-  "client/src/components/Nav/SettingsTabs/Account/LinkedAccounts.tsx": {
-    "design/disabled-recipe": {
-      "count": 1
-    },
-    "shadcn/no-arbitrary-values": {
-      "count": 1
-    },
-    "shadcn/no-raw-colors": {
-      "count": 7
-    }
-  },
-  "client/src/components/Nav/SettingsTabs/Account/PreferredName.tsx": {
-    "shadcn/no-raw-colors": {
-      "count": 3
-    }
-  },
   "client/src/components/Nav/SettingsTabs/Account/TwoFactorAuthentication.tsx": {
     "shadcn/no-restyle": {
       "count": 1

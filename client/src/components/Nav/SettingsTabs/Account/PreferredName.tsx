@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button, Label } from '@librechat/client';
 import { QueryKeys, request } from 'librechat-data-provider';
-import { Label } from '@librechat/client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthContext, useLocalize } from '~/hooks';
 
 export default function PreferredName() {
@@ -9,18 +9,11 @@ export default function PreferredName() {
   const { user } = useAuthContext();
   const queryClient = useQueryClient();
 
-  const nameParts = useMemo(() => {
-    if (!user?.name) {
-      return [];
-    }
-    return user.name.split(/\s+/).filter(Boolean);
-  }, [user?.name]);
-
-  const currentPreferred = user?.preferredName;
+  const parts = useMemo(() => user?.name?.split(/\s+/).filter(Boolean) ?? [], [user?.name]);
+  const current = user?.preferredName;
 
   const mutation = useMutation(
-    (preferredName: string) =>
-      request.patch('/api/user/preferred-name', { preferredName }),
+    (preferredName: string) => request.patch('/api/user/preferred-name', { preferredName }),
     {
       onSuccess: () => {
         queryClient.invalidateQueries([QueryKeys.user]);
@@ -28,38 +21,39 @@ export default function PreferredName() {
     },
   );
 
-  if (nameParts.length <= 1) {
+  if (parts.length <= 1) {
     return null;
   }
 
   return (
-    <div className="border-b border-border-medium pb-3">
-      <Label className="mb-2 block">{localize('com_nav_preferred_name')}</Label>
-      <p className="mb-3 text-xs text-text-secondary">
-        {localize('com_nav_preferred_name_info')}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {nameParts.map((part) => {
-          const isSelected = currentPreferred === part;
+    <div className="border-border-medium border-b pb-3">
+      <Label className="mb-2 block" id="preferred-name-label">
+        {localize('com_nav_preferred_name')}
+      </Label>
+      <p className="text-text-secondary mb-3 text-xs">{localize('com_nav_preferred_name_info')}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-labelledby="preferred-name-label">
+        {parts.map((part) => {
+          const selected = current === part;
           return (
-            <button
+            <Button
               key={part}
-              onClick={() => mutation.mutate(isSelected ? '' : part)}
+              size="sm"
+              variant="outline-toggle"
+              aria-pressed={selected}
               disabled={mutation.isLoading}
-              className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-all ${
-                isSelected
-                  ? 'border-green-500 bg-green-500/10 text-green-500 underline decoration-2 underline-offset-2'
-                  : 'border-border-light bg-surface-secondary text-text-primary hover:border-border-heavy hover:bg-surface-hover'
-              }`}
+              onClick={() => mutation.mutate(selected ? '' : part)}
             >
-              {part}
-            </button>
+              <span className={selected ? 'underline decoration-2 underline-offset-2' : undefined}>
+                {part}
+              </span>
+            </Button>
           );
         })}
       </div>
-      {currentPreferred && (
-        <p className="mt-2 text-xs text-text-secondary">
-          {localize('com_nav_preferred_name_current')}: <span className="font-medium underline">{currentPreferred}</span>
+      {current && (
+        <p className="text-text-secondary mt-2 text-xs">
+          {localize('com_nav_preferred_name_current')}:{' '}
+          <span className="font-medium underline">{current}</span>
         </p>
       )}
     </div>

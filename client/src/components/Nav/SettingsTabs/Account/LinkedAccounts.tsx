@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { request } from 'librechat-data-provider';
 import { Link2, Unlink } from 'lucide-react';
+import { request } from 'librechat-data-provider';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { OGDialogTemplate, OGDialog, Skeleton, Spinner, Button, Tag } from '@librechat/client';
 import { useLocalize } from '~/hooks';
 
 interface LinkedProvider {
@@ -14,8 +15,8 @@ interface LinkedAccountsResponse {
   primaryProvider: string;
 }
 
-const providerLabels: Record<string, string> = {
-  local: 'Email & Password',
+/** Brand names stay as they are; only the local login needs translating. */
+const brands: Record<string, string> = {
   google: 'Google',
   github: 'GitHub',
   discord: 'Discord',
@@ -26,22 +27,13 @@ const providerLabels: Record<string, string> = {
   ldap: 'LDAP',
 };
 
-const providerColors: Record<string, string> = {
-  local: 'bg-gray-500',
-  google: 'bg-red-500',
-  github: 'bg-gray-800',
-  discord: 'bg-indigo-500',
-  facebook: 'bg-blue-600',
-  apple: 'bg-gray-900',
-  openid: 'bg-orange-500',
-  saml: 'bg-teal-500',
-  ldap: 'bg-yellow-600',
-};
-
 export default function LinkedAccounts() {
   const localize = useLocalize();
   const queryClient = useQueryClient();
-  const [unlinkTarget, setUnlinkTarget] = useState<string | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+
+  const label = (provider: string) =>
+    provider === 'local' ? localize('com_nav_linked_local') : (brands[provider] ?? provider);
 
   const { data, isLoading } = useQuery<LinkedAccountsResponse>(
     ['linkedAccounts'],
@@ -49,103 +41,99 @@ export default function LinkedAccounts() {
     { refetchOnWindowFocus: false },
   );
 
-  const unlinkMutation = useMutation(
+  const unlink = useMutation(
     (provider: string) => request.delete(`/api/user/linked-accounts/${provider}`),
     {
       onSuccess: () => {
         queryClient.invalidateQueries(['linkedAccounts']);
-        setUnlinkTarget(null);
+        setTarget(null);
       },
     },
   );
 
+  const heading = (
+    <div className="mb-3 flex items-center gap-2 text-sm font-medium">
+      <Link2 className="size-4" aria-hidden="true" />
+      {localize('com_nav_linked_accounts')}
+    </div>
+  );
+
   if (isLoading) {
     return (
-      <div className="border-b border-border-medium pb-3">
-        <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-          <Link2 className="size-4" />
-          {localize('com_nav_linked_accounts')}
-        </div>
-        <div className="h-12 animate-pulse rounded bg-surface-hover" />
+      <div className="border-border-medium border-b pb-3">
+        {heading}
+        <Skeleton className="h-12 w-full" />
       </div>
     );
   }
 
   const providers = data?.providers ?? [];
-  const primaryProvider = data?.primaryProvider ?? 'local';
+  const primary = data?.primaryProvider ?? 'local';
 
   if (providers.length === 0) {
     return null;
   }
 
   return (
-    <div className="border-b border-border-medium pb-3">
-      <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-        <Link2 className="size-4" />
-        {localize('com_nav_linked_accounts')}
-      </div>
-      <div className="space-y-2">
+    <div className="border-border-medium border-b pb-3">
+      {heading}
+      <ul className="space-y-2">
         {providers.map(({ provider }) => {
-          const isPrimary = provider === primaryProvider;
-          const label = providerLabels[provider] ?? provider;
-          const colorClass = providerColors[provider] ?? 'bg-gray-500';
-
+          const name = label(provider);
           return (
-            <div
+            <li
               key={provider}
-              className="flex items-center justify-between rounded-lg border border-border-light bg-surface-secondary px-3 py-2"
+              className="border-border-light bg-surface-secondary flex items-center justify-between rounded-lg border px-3 py-2"
             >
               <div className="flex items-center gap-2">
-                <div className={`size-2.5 rounded-full ${colorClass}`} />
-                <span className="text-sm text-text-primary">{label}</span>
-                {isPrimary && (
-                  <span className="rounded bg-green-500/10 px-1.5 py-0.5 text-[10px] font-medium text-green-500">
-                    Primary
-                  </span>
-                )}
+                <span className="text-text-primary text-sm">{name}</span>
+                {provider === primary && <Tag label={localize('com_nav_linked_primary')} />}
               </div>
-              {!isPrimary && provider !== 'local' && (
-                <button
-                  onClick={() => setUnlinkTarget(provider)}
-                  className="flex items-center gap-1 rounded px-2 py-1 text-xs text-red-500 transition-colors hover:bg-red-500/10"
-                  title={`Unlink ${label}`}
+              {provider !== primary && provider !== 'local' && (
+                <Button
+                  size="sm"
+                  variant="destructive-soft"
+                  onClick={() => setTarget(provider)}
+                  aria-label={localize('com_nav_linked_unlink_provider', { 0: name })}
                 >
-                  <Unlink className="size-3" />
-                  Unlink
-                </button>
+                  <Unlink className="size-3" aria-hidden="true" />
+                  {localize('com_nav_linked_unlink')}
+                </Button>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      {unlinkTarget && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/50">
-          <div className="w-full max-w-sm rounded-xl border border-border-light bg-surface-primary p-6 shadow-xl">
-            <h3 className="mb-2 text-base font-semibold text-text-primary">
-              Unlink {providerLabels[unlinkTarget] ?? unlinkTarget}?
-            </h3>
-            <p className="mb-4 text-sm text-text-secondary">
-              You will no longer be able to log in with this provider. Make sure you have another way to access your account.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                onClick={() => setUnlinkTarget(null)}
-                className="rounded-lg border border-border-light px-4 py-2 text-sm text-text-primary hover:bg-surface-hover"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => unlinkMutation.mutate(unlinkTarget)}
-                disabled={unlinkMutation.isLoading}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                {unlinkMutation.isLoading ? 'Unlinking...' : 'Unlink'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <OGDialog
+        open={target !== null}
+        onOpenChange={(open) => {
+          if (!open && !unlink.isLoading) setTarget(null);
+        }}
+      >
+        <OGDialogTemplate
+          className="max-w-sm"
+          title={localize('com_nav_linked_unlink_title', { 0: target ? label(target) : '' })}
+          main={
+            <p className="text-text-secondary text-sm">{localize('com_nav_linked_unlink_info')}</p>
+          }
+          cancelDisabled={unlink.isLoading}
+          selection={
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={unlink.isLoading || !target}
+              aria-busy={unlink.isLoading}
+              onClick={() => {
+                if (target) unlink.mutate(target);
+              }}
+            >
+              {unlink.isLoading && <Spinner className="size-4" aria-hidden="true" />}
+              {localize('com_nav_linked_unlink')}
+            </Button>
+          }
+        />
+      </OGDialog>
     </div>
   );
 }
