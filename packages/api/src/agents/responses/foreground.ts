@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createChatExpirationDate, createFallbackRetentionDate } from '@librechat/data-schemas';
 import {
+  Constants,
   ContentTypes,
   EModelEndpoint,
   isAllDataRetention,
@@ -632,6 +633,44 @@ export interface ResponseTurnIntent {
   visibleOutputTokens?: number;
 }
 
+const MAX_DERIVED_TITLE_LENGTH = 60;
+const MAX_REQUESTED_TITLE_LENGTH = 100;
+
+function clipTitle(text: string, max: number): string | undefined {
+  const collapsed = text.replace(/\s+/g, ' ').trim();
+  if (!collapsed) return undefined;
+  return collapsed.length > max ? `${collapsed.slice(0, max - 1).trimEnd()}…` : collapsed;
+}
+
+/** A title the client asked for in the request's `metadata.title`. */
+export function requestedResponseTitle(body: unknown): string | undefined {
+  const metadata = (body as { metadata?: unknown } | null | undefined)?.metadata;
+  if (metadata == null || typeof metadata !== 'object') return undefined;
+  const title = (metadata as Record<string, unknown>).title;
+  return typeof title === 'string' ? clipTitle(title, MAX_REQUESTED_TITLE_LENGTH) : undefined;
+}
+
+/**
+ * A title for a new Responses conversation from its first user message, used when the
+ * client sends no `metadata.title`, since this API generates none. Returns undefined when there is no user text to use.
+ */
+export function deriveResponseTitle(messages: readonly InternalMessage[]): string | undefined {
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    const text =
+      typeof message.content === 'string'
+        ? message.content
+        : message.content
+            .map((part) =>
+              part != null && 'text' in part && typeof part.text === 'string' ? part.text : '',
+            )
+            .join(' ');
+    const title = clipTitle(text, MAX_DERIVED_TITLE_LENGTH);
+    if (title) return title;
+  }
+  return undefined;
+}
+
 export function createResponsePersistence(
   {
     request,
@@ -666,8 +705,18 @@ export function createResponsePersistence(
         }),
       )
     : undefined;
+  /** Continuations keep the title the conversation already has. */
+  const isNewConversation = messages[0]?.parentMessageId === String(Constants.NO_PARENT);
   const conversationFields = () => {
-    const title = deps.resolveTitle(request, agent.name || 'Open Responses Conversation');
+    const title = isNewConversation
+      ? deps.resolveTitle(
+          request,
+          requestedResponseTitle(request.body) ||
+            deriveResponseTitle(messages) ||
+            agent.name ||
+            'Open Responses Conversation',
+        )
+      : null;
     return {
       conversationId,
       endpoint: EModelEndpoint.agents,
