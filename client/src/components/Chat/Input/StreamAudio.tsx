@@ -116,6 +116,7 @@ export default function StreamAudio({ index = 0 }) {
         }
 
         const reader = response.body.getReader();
+
         const type = 'audio/mpeg';
         const browserSupportsType =
           typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported(type);
@@ -140,6 +141,9 @@ export default function StreamAudio({ index = 0 }) {
 
           if (shouldBufferChunks && value) {
             chunks.push(value);
+          }
+          if (value && mediaSource) {
+            mediaSource.addData(value);
           }
           done = readerDone;
         }
