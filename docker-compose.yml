@@ -69,6 +69,13 @@ services:
       - ./api/server/controllers/agents/client.js:/app/api/server/controllers/agents/client.js
       - ./api/app/clients/tools/structured/StableDiffusion.js:/app/api/app/clients/tools/structured/StableDiffusion.js
       - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
+      - ./api/server/routes/roles.js:/app/api/server/routes/roles.js
+      - ./api/server/routes/files/index.js:/app/api/server/routes/files/index.js
+      - ./api/server/routes/files/from-url.js:/app/api/server/routes/files/from-url.js
+      - ./api/app/clients/tools/index.js:/app/api/app/clients/tools/index.js
+      - ./api/app/clients/tools/manifest.json:/app/api/app/clients/tools/manifest.json
+      - ./api/app/clients/tools/util/handleTools.js:/app/api/app/clients/tools/util/handleTools.js
+      - ./api/app/clients/tools/structured/AtlasCloudImageTool.js:/app/api/app/clients/tools/structured/AtlasCloudImageTool.js
       - /home/tvup/Projects/atlascloud-mcp:/app/mcp/atlascloud:ro
       - ./skill:/app/skill
       - ./data:/app/data
