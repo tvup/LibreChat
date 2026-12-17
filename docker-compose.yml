@@ -44,6 +44,8 @@ services:
       - ./packages/data-schemas/dist:/app/packages/data-schemas/dist
       - ./api/server/routes/admin:/app/api/server/routes/admin
       - ./api/server/middleware/checkBan.js:/app/api/server/middleware/checkBan.js
+      - ./api/server/middleware/uaParser.js:/app/api/server/middleware/uaParser.js
+      - ./api/server/controllers/agents/openai.js:/app/api/server/controllers/agents/openai.js
       - ./api/server/routes/config.js:/app/api/server/routes/config.js
       - ./api/server/routes/index.js:/app/api/server/routes/index.js
       - ./api/server/index.js:/app/api/server/index.js
