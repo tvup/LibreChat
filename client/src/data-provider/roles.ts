@@ -53,14 +53,10 @@ type AnyPermVars = { roleName: string; updates: Record<string, boolean> };
 type AnyPermOptions = {
   onMutate?: (variables: AnyPermVars) => unknown;
   onSuccess?: (data: t.UpdatePermResponse, variables: AnyPermVars, context: unknown) => unknown;
-  onError?: (
-    error: t.TError | undefined,
-    variables: AnyPermVars,
-    context: unknown,
-  ) => unknown;
+  onError?: (error: t.TError | undefined, variables: AnyPermVars, context: unknown) => unknown;
 };
 
-function buildPermissionMutation<TVars extends AnyPermVars>(
+function usePermissionMutation<TVars extends AnyPermVars>(
   permissionType: PermissionTypes,
   schema: { partial: () => { parse: (data: unknown) => unknown } },
   errorLabel: string,
@@ -93,7 +89,7 @@ function buildPermissionMutation<TVars extends AnyPermVars>(
 }
 
 export const useUpdatePromptPermissionsMutation = (options?: t.UpdatePromptPermOptions) =>
-  buildPermissionMutation<t.UpdatePromptPermVars>(
+  usePermissionMutation<t.UpdatePromptPermVars>(
     PermissionTypes.PROMPTS,
     promptPermissionsSchema,
     'prompt',
@@ -101,7 +97,7 @@ export const useUpdatePromptPermissionsMutation = (options?: t.UpdatePromptPermO
   );
 
 export const useUpdateAgentPermissionsMutation = (options?: t.UpdateAgentPermOptions) =>
-  buildPermissionMutation<t.UpdateAgentPermVars>(
+  usePermissionMutation<t.UpdateAgentPermVars>(
     PermissionTypes.AGENTS,
     agentPermissionsSchema,
     'agent',
@@ -109,7 +105,7 @@ export const useUpdateAgentPermissionsMutation = (options?: t.UpdateAgentPermOpt
   );
 
 export const useUpdateMemoryPermissionsMutation = (options?: t.UpdateMemoryPermOptions) =>
-  buildPermissionMutation<t.UpdateMemoryPermVars>(
+  usePermissionMutation<t.UpdateMemoryPermVars>(
     PermissionTypes.MEMORIES,
     memoryPermissionsSchema,
     'memory',
@@ -117,7 +113,7 @@ export const useUpdateMemoryPermissionsMutation = (options?: t.UpdateMemoryPermO
   );
 
 export const useUpdateSkillPermissionsMutation = (options?: t.UpdateSkillPermOptions) =>
-  buildPermissionMutation<t.UpdateSkillPermVars>(
+  usePermissionMutation<t.UpdateSkillPermVars>(
     PermissionTypes.SKILLS,
     skillPermissionsSchema,
     'skill',
@@ -127,7 +123,7 @@ export const useUpdateSkillPermissionsMutation = (options?: t.UpdateSkillPermOpt
 export const useUpdatePeoplePickerPermissionsMutation = (
   options?: t.UpdatePeoplePickerPermOptions,
 ) =>
-  buildPermissionMutation<t.UpdatePeoplePickerPermVars>(
+  usePermissionMutation<t.UpdatePeoplePickerPermVars>(
     PermissionTypes.PEOPLE_PICKER,
     peoplePickerPermissionsSchema,
     'people picker',
@@ -135,17 +131,15 @@ export const useUpdatePeoplePickerPermissionsMutation = (
   );
 
 export const useUpdateMCPServersPermissionsMutation = (options?: t.UpdateMCPServersPermOptions) =>
-  buildPermissionMutation<t.UpdateMCPServersPermVars>(
+  usePermissionMutation<t.UpdateMCPServersPermVars>(
     PermissionTypes.MCP_SERVERS,
     mcpServersPermissionsSchema,
     'MCP servers',
     options,
   );
 
-export const useUpdateMarketplacePermissionsMutation = (
-  options?: t.UpdateMarketplacePermOptions,
-) =>
-  buildPermissionMutation<t.UpdateMarketplacePermVars>(
+export const useUpdateMarketplacePermissionsMutation = (options?: t.UpdateMarketplacePermOptions) =>
+  usePermissionMutation<t.UpdateMarketplacePermVars>(
     PermissionTypes.MARKETPLACE,
     marketplacePermissionsSchema,
     'marketplace',
@@ -155,7 +149,7 @@ export const useUpdateMarketplacePermissionsMutation = (
 export const useUpdateRemoteAgentsPermissionsMutation = (
   options?: t.UpdateRemoteAgentsPermOptions,
 ) =>
-  buildPermissionMutation<t.UpdateRemoteAgentsPermVars>(
+  usePermissionMutation<t.UpdateRemoteAgentsPermVars>(
     PermissionTypes.REMOTE_AGENTS,
     remoteAgentsPermissionsSchema,
     'remote agents',

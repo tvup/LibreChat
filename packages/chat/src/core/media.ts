@@ -15,6 +15,18 @@ const ABSOLUTE_SOURCE_PATTERN = /^(?:[a-z][a-z\d+\-.]*:|\/\/)/i;
  */
 const SERVED_PATH_PATTERN = /^\/(?:images|api)\//i;
 
+/** Only owner-scoped local image paths may carry host authentication headers. */
+export function isLocalImagePath(path: string): boolean {
+  const filename = /^\/images\/[a-f0-9]{24}\/([^/?#\\]+)(?:\?[^#]*)?$/i.exec(path)?.[1];
+  if (!filename || /[\r\n\t]/.test(path)) return false;
+  try {
+    const name = decodeURIComponent(filename);
+    return name !== '.' && name !== '..' && !name.includes('\0') && !/[/\\]/.test(name);
+  } catch {
+    return false;
+  }
+}
+
 /** Shared instance so the overwhelmingly common "no attachments" turn keeps a
  *  referentially stable map, and every consumer memoized on it stays put. */
 const EMPTY_ATTACHMENTS_BY_NAME: ReadonlyMap<string, TAttachment> = new Map<string, TAttachment>();
@@ -284,6 +296,17 @@ export function toAbsoluteFilePath(path: string, baseUrl: string): string {
   if (!path || path.startsWith('http') || path.startsWith('data:')) {
     return path;
   }
+  if (/^https?:\/\//i.test(baseUrl) && path.startsWith('/') && !path.startsWith('//')) {
+    const { origin, pathname } = new URL(baseUrl);
+    const prefix = pathname.replace(/\/+$/, '');
+    if (
+      prefix &&
+      path.startsWith(`${prefix}/`) &&
+      SERVED_PATH_PATTERN.test(path.slice(prefix.length))
+    ) {
+      return `${origin}${path}`;
+    }
+  }
   return SERVED_PATH_PATTERN.test(path) ? `${baseUrl}${path}` : path;
 }
 
@@ -326,6 +349,29 @@ export function resolveInlineMedia(
   }
   const key = mediaKeyFromSource(src);
   return key ? byName.get(key) : undefined;
+}
+
+/**
+ * Matches a markdown image source against a turn's attachments by exact resolved
+ * filepath when `resolveInlineMedia` intentionally skipped basename lookup (e.g.
+ * an explicit `/images/...` or `/api/files/...` address). Used only to recover
+ * stored dimensions without changing the URL the author addressed.
+ */
+export function findAttachmentByPath(
+  src: string | undefined,
+  byName: ReadonlyMap<string, TAttachment> | undefined,
+  baseUrl: string,
+): TAttachment | undefined {
+  if (!src || byName == null || byName.size === 0) {
+    return undefined;
+  }
+  const target = toAbsoluteFilePath(src, baseUrl);
+  for (const attachment of byName.values()) {
+    if (attachment.filepath && toAbsoluteFilePath(attachment.filepath, baseUrl) === target) {
+      return attachment;
+    }
+  }
+  return undefined;
 }
 
 const SANDBOX_PATH_PREFIX = '/mnt/data/';

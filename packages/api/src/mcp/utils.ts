@@ -1,3 +1,4 @@
+import { RE2JS } from 're2js';
 import { logger } from '@librechat/data-schemas';
 import {
   Constants,
@@ -15,8 +16,12 @@ import type {
 } from 'librechat-data-provider';
 import type { ParsedServerConfig } from '~/mcp/types';
 import type { RequestBody } from '~/types';
+import {
+  filterUserApiKeyHeaders,
+  isApiKeyHeaderOverridden,
+  isGeneratedUserApiKeyVariable,
+} from './headers';
 import { capturePersistedToolOptions, retainToolOptionsLimits } from '~/agents/options';
-import { isApiKeyHeaderOverridden, isGeneratedUserApiKeyVariable } from './headers';
 import { isDirectOpenIDBearerRecoveryEnabled } from '~/mcp/openid';
 import { ALLOWED_BODY_FIELDS, isPluginSourced } from '~/utils/env';
 import { isEnabled } from '~/utils/common';
@@ -451,21 +456,27 @@ export function applyRequestHeaders<T extends MCPOptions>(config: T): T {
   const carrier = config as T & {
     headers?: Record<string, string>;
     requestHeaders?: Record<string, string>;
+    dbId?: string;
+    source?: ParsedServerConfig['source'];
   };
   if (carrier.requestHeaders == null) {
     return config;
   }
 
+  const requestHeaders =
+    carrier.dbId || carrier.source === 'user'
+      ? filterUserApiKeyHeaders(carrier.requestHeaders)
+      : carrier.requestHeaders;
   const merged = {
     ...carrier,
-    headers: mergeHeaderMaps(carrier.headers, carrier.requestHeaders),
+    headers: mergeHeaderMaps(carrier.headers, requestHeaders),
   };
-  if (carrier.apiKey && isApiKeyHeaderOverridden(carrier.apiKey, carrier.requestHeaders)) {
+  if (carrier.apiKey && isApiKeyHeaderOverridden(carrier.apiKey, requestHeaders)) {
     /** Keep the explicit auth mode, but disarm its lower-priority header injection. */
     merged.apiKey = { ...carrier.apiKey, key: undefined };
   }
   if (carrier.customUserVars) {
-    const required = new Set(requiredCustomUserVars(carrier));
+    const required = new Set(requiredCustomUserVars({ ...carrier, requestHeaders }));
     merged.customUserVars = Object.fromEntries(
       Object.entries(carrier.customUserVars).filter(([key]) => required.has(key)),
     );
@@ -1003,21 +1014,19 @@ const MAX_TOOL_FILTER_REGEX_CACHE_SIZE = 1000;
  * growth across config reloads. A `null` entry marks a pattern that failed to
  * compile; it is logged once and fails closed.
  */
-const compiledToolFilterRegexes = new Map<string, RegExp | null>();
+const compiledToolFilterRegexes = new Map<string, RE2JS | null>();
 
-function getToolFilterRegex(pattern: string): RegExp | null {
+function getToolFilterRegex(pattern: string): RE2JS | null {
   const cached = compiledToolFilterRegexes.get(pattern);
   if (cached !== undefined) {
     return cached;
   }
-  let regex: RegExp | null;
+  let regex: RE2JS | null;
   try {
-    regex = new RegExp(pattern);
+    regex = RE2JS.compile(pattern);
   } catch {
     regex = null;
-    logger.warn(
-      `[MCP] Invalid toolFilter regex pattern "${pattern}"; failing closed for this pattern.`,
-    );
+    logger.warn('[MCP] Invalid or unsupported toolFilter regex; failing closed for this pattern.');
   }
   if (compiledToolFilterRegexes.size >= MAX_TOOL_FILTER_REGEX_CACHE_SIZE) {
     const oldestKey = compiledToolFilterRegexes.keys().next().value;

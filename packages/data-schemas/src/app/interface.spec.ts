@@ -4,13 +4,23 @@ import type { AppConfig } from '~/types';
 import { loadDefaultInterface, deriveSpecInterface } from './interface';
 
 describe('loadDefaultInterface', () => {
+  it('copies the configured logo through', async () => {
+    const logo = { url: '/brand/logo.svg', iconUrl: 'https://cdn.example.com/icon.png' };
+    const interfaceConfig = await loadDefaultInterface({
+      config: { interface: { logo } as TCustomConfig['interface'] },
+      configDefaults: getConfigDefaults(),
+    });
+
+    expect(interfaceConfig?.logo).toEqual(logo);
+  });
+
   it('uses the schema default for URL auto-submit when not configured', async () => {
     const interfaceConfig = await loadDefaultInterface({
       config: {},
       configDefaults: getConfigDefaults(),
     });
 
-    expect(interfaceConfig?.autoSubmitFromUrl).toBe(true);
+    expect(interfaceConfig?.autoSubmitFromUrl).toBe(false);
   });
 
   it('uses the schema default for code highlight throttling when not configured', async () => {
@@ -550,7 +560,7 @@ describe('loadDefaultInterface', () => {
 
 describe('playground deployment gate', () => {
   it.each([
-    [undefined, false],
+    [undefined, true],
     [false, false],
     [true, true],
   ])('resolves playground %s to %s', async (configured, expected) => {

@@ -9,6 +9,7 @@ const ctx: SettingsContextValue = {
   balanceEnabled: false,
   hasAnyPersonalizationFeature: false,
   hasMemoryOptOut: false,
+  hasMemoryAccess: false,
   hasStatefulCodeSessions: false,
   hasRemoteAgents: false,
   deviceAuthEnabled: false,
@@ -20,6 +21,7 @@ const ctx: SettingsContextValue = {
   allowNameChange: true,
   allowEmailChange: true,
   passkeyLoginEnabled: false,
+  hasEventConnections: false,
   hasPullRequestConnect: false,
   isTwoFactorPolicyProvider: true,
   twoFactorEnabled: false,
@@ -76,6 +78,16 @@ describe('Sidebar', () => {
   it('hides the Langfuse tab without Langfuse connection access', () => {
     setup({ langfuseConnectionAccess: false });
     expect(screen.queryByText('Langfuse')).not.toBeInTheDocument();
+  });
+
+  it('shows the Memories tab only with memory access or the opt-out', () => {
+    setup();
+    expect(screen.queryByText('Memories')).not.toBeInTheDocument();
+  });
+
+  it('shows the Memories tab when memories can be used and read', () => {
+    setup({ hasMemoryAccess: true });
+    expect(screen.getByText('Memories')).toBeInTheDocument();
   });
 
   it('forwards typing to onQueryChange', async () => {

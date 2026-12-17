@@ -1,5 +1,4 @@
 const accessPermissions = require('./accessPermissions');
-const assistants = require('./assistants');
 const categories = require('./categories');
 const admin = require('./admin');
 const codeEnvironments = require('./code-environments');
@@ -80,7 +79,6 @@ module.exports = {
   messages,
   memories,
   endpoints,
-  assistants,
   categories,
   staticRoute,
   accessPermissions,

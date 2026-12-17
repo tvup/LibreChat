@@ -1,5 +1,10 @@
+import type { FixedScheduleWrites } from './fixedSchedule';
+import type { AgentKeyRunMethods } from './agentKeyRun';
+import type { RunBudgetMethods } from './runBudget';
 import { createPermissionPrincipalMethods, type PermissionPrincipalStorage } from './provisioning';
+import { createAgentKeyRunMethods } from './agentKeyRun';
 import { createPlaygroundMethods } from './playground';
+import { createRunBudgetMethods } from './runBudget';
 import { settleWrites } from '~/utils/writes';
 export type {
   PermissionPrincipalStorage,
@@ -22,6 +27,9 @@ import type { ToolApprovalGrantStorage } from 'librechat-data-provider';
 import type { ClearFileCodeEnvRefsParams } from '~/types/file';
 import type { FileStorageMethods } from './fileStorage';
 import { createToolApprovalGrantMethods } from './toolApprovalGrant';
+import type { SessionReadStorage } from './sessionReads';
+import { createSessionReadMethods } from './sessionReads';
+
 export {
   createScheduleMCPConsentStorage,
   createAgentKeyMCPConsentStorage,
@@ -32,11 +40,14 @@ export type {
   RunGrantSnapshot,
   ScheduleMCPConsentStorage,
   ScheduleConsentSnapshot,
+  OwnedRunGrant,
+  SubscriptionGrantStorage,
 } from './runGrant';
 import type {
   FileMethods,
   FileOwnerScope,
   ClearFileEmbeddingsParams,
+  FileEmbeddingRecovery,
   AvailableProjectFileRecord,
   AvailableProjectFilesOptions,
   AvailableProjectFilesResult,
@@ -113,6 +124,7 @@ export type {
   ChannelSummaryScope,
   ChannelSummaryRow,
 } from './channelSummary';
+export type { AgentKeyRunIdentity, AgentKeyRunEnd, AgentKeyRunMethods } from './agentKeyRun';
 export type {
   ChannelRunStorage,
   ChannelRunEnrollment,
@@ -146,7 +158,7 @@ import {
 import { createShareMethods, type ShareMethods } from './share';
 /* Tier 1 — Simple CRUD */
 import { createActionMethods, type ActionMethods } from './action';
-import { createAssistantMethods, type AssistantMethods } from './assistant';
+import { createLegacyMethods, type LegacyMethods } from './legacy';
 import { createBannerMethods, type BannerMethods } from './banner';
 import { createToolCallMethods, type ToolCallMethods } from './toolCall';
 import { createCategoriesMethods, type CategoriesMethods } from './categories';
@@ -252,6 +264,7 @@ import {
 } from './triggerDelivery';
 import { createSkillSyncMethods, type SkillSyncMethods } from './skillSync';
 import { createSkillLifecycleMethods, type SkillLifecycleMethods } from './skillLifecycle';
+import { createExhibitMethods, type ExhibitMethods } from './exhibit';
 import type {
   SkillSyncStatusInput,
   SkillSyncCredentialSummary,
@@ -353,6 +366,8 @@ export type AllMethods = {
   TokenListMethods &
   RefreshTokenBridgeMethods &
   OpenIDRefreshFlightMethods &
+  RunBudgetMethods &
+  AgentKeyRunMethods &
   ResourceLockMethods &
   PasskeyMethods &
   RoleMethods &
@@ -375,7 +390,7 @@ export type AllMethods = {
   AccessRoleMethods &
   PluginAuthMethods &
   ActionMethods &
-  AssistantMethods &
+  LegacyMethods &
   BannerMethods &
   ToolCallMethods &
   CategoriesMethods &
@@ -394,6 +409,7 @@ export type AllMethods = {
   SkillMethods &
   SkillSyncMethods &
   SkillLifecycleMethods &
+  ExhibitMethods &
   AgentTriggerDeliveryMethods &
   AgentQueuedTurnMethods &
   ScheduleMethods &
@@ -401,10 +417,11 @@ export type AllMethods = {
   ConfigMethods &
   PrincipalMethods &
   MCPAuthorityMethods &
-  InsightsMethods;
+  InsightsMethods &
+  SessionReadStorage;
 
 /** Dependencies injected from the api layer into createMethods */
-export interface CreateMethodsDeps {
+export interface CreateMethodsDeps extends FixedScheduleWrites {
   toolFavorites?: ToolFavoriteMethods;
   getChannelStorageConfig?: () => Promise<Partial<ChannelStorageConfig>>;
   /** Matches a model name to a canonical key. From @librechat/api. */
@@ -454,8 +471,10 @@ export function createMethods(
     createStructuredTransaction: transactionMethods.createStructuredTransaction,
   });
 
-  const playground = createPlaygroundMethods(mongoose);
+  const { claimFixedScheduleWrite } = deps;
+  const playground = createPlaygroundMethods(mongoose, deps);
   const messageMethods = createMessageMethods(mongoose, {
+    claimFixedScheduleWrite,
     readPlaygroundHistory: playground.readPlaygroundHistory,
     readPlaygroundMessage: playground.readPlaygroundMessage,
     getMCPAppMessageBudget: deps.getMCPAppMessageBudget,
@@ -472,6 +491,7 @@ export function createMethods(
 
   const conversationMethods = createConversationMethods(mongoose, {
     allowSharedLinks: deps.allowSharedLinks,
+    claimFixedScheduleWrite,
     getMessages: messageMethods.getMessages,
     deleteMessages: messageMethods.deleteMessages,
     searchMessages: messageMethods.searchMessages,
@@ -619,6 +639,8 @@ export function createMethods(
     ...createRefreshTokenBridgeMethods(mongoose),
     ...createOpenIDRefreshFlightMethods(mongoose),
     ...createResourceLockMethods(mongoose),
+    ...createRunBudgetMethods(mongoose),
+    ...createAgentKeyRunMethods(mongoose),
     ...createSubagentContentMethods(mongoose),
     ...createPasskeyMethods(mongoose),
     withRoleRecovery,
@@ -646,7 +668,7 @@ export function createMethods(
     ...createPluginAuthMethods(mongoose),
     /* Tier 1 */
     ...actionMethods,
-    ...createAssistantMethods(mongoose),
+    ...createLegacyMethods(mongoose),
     ...createBannerMethods(mongoose),
     ...createToolCallMethods(mongoose),
     ...createCategoriesMethods(mongoose),
@@ -667,11 +689,16 @@ export function createMethods(
     ...skillMethods,
     ...createSkillSyncMethods(mongoose),
     ...createSkillLifecycleMethods(mongoose),
+    ...createExhibitMethods(mongoose),
     ...agentTriggerDeliveryMethods,
     ...agentQueuedTurnMethods,
     ...createScheduleMethods(mongoose),
     /* Tier 5 */
     ...agentMethods,
+    createSessionReader: createSessionReadMethods(mongoose, {
+      getUserPrincipals: userGroupMethods.getUserPrincipals,
+      findAccessibleResources: aclEntryMethods.findAccessibleResources,
+    }),
     /* Config */
     ...createConfigMethods(mongoose),
     ...createPrincipalMethods(mongoose),
@@ -708,6 +735,7 @@ export type {
   AvailableProjectFileRecord,
   ClearFileCodeEnvRefsParams,
   ClearFileEmbeddingsParams,
+  FileEmbeddingRecovery,
   AvailableProjectFilesOptions,
   AvailableProjectFilesResult,
   ProjectFileRecord,
@@ -727,7 +755,7 @@ export type {
   AccessRoleMethods,
   PluginAuthMethods,
   ActionMethods,
-  AssistantMethods,
+  LegacyMethods,
   BannerMethods,
   ToolCallMethods,
   CategoriesMethods,
@@ -767,6 +795,7 @@ export type {
   UpsertSkillSyncCredentialInput,
   SkillSyncMethods,
   SkillLifecycleMethods,
+  ExhibitMethods,
   AgentTriggerDeliveryMethods,
   AgentQueuedTurnMethods,
   AgentTriggerProducerLeaseStatus,

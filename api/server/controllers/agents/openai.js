@@ -14,6 +14,8 @@ const { getLogStores } = require('~/cache');
 const {
   writeSSE,
   createRun,
+  setupStreamingResponse,
+  isGranted,
   createRemoteExecutionContext,
   getRemoteRunKeyId,
   createChunk,
@@ -42,6 +44,11 @@ const {
   injectSkillPrimes,
   extractManualSkills,
   createErrorResponse,
+  createFirstChunk,
+  resolveMCPStrict,
+  checkMCPLoad,
+  withRefusedMCP,
+  withChatCompletionOutputAdmission,
   recordCollectedUsage,
   createSubagentUsageSink,
   getTransactionsConfig,
@@ -121,8 +128,10 @@ const {
   getLinkedInstructionsResolver,
 } = require('~/server/services/Endpoints/agents/linkedInstructions');
 const { getEndpointModelsConfig } = require('~/server/controllers/ModelController');
+const agentRunBalance = require('~/server/services/Agents/balance');
 const { filterFilesByAgentAccess } = require('~/server/services/Files/permissions');
 const { resolveConfigServers } = require('~/server/services/MCP');
+const agentKeyRuns = require('~/server/services/Agents/keyRuns');
 const { getMCPManager } = require('~/config');
 const db = require('~/models');
 
@@ -183,8 +192,15 @@ function createToolLoader({ req, res, signal, unattended, definitionsOnly = true
 /**
  * Send an error response in OpenAI format
  */
-function sendErrorResponse(res, statusCode, message, type = 'invalid_request_error', code = null) {
-  res.status(statusCode).json(createErrorResponse(message, type, code));
+function sendErrorResponse(
+  res,
+  statusCode,
+  message,
+  type = 'invalid_request_error',
+  code = null,
+  cause = undefined,
+) {
+  res.status(statusCode).json(withRefusedMCP(createErrorResponse(message, type, code), cause));
 }
 
 function handleExecutionError({ error, res, context, appConfig }) {
@@ -213,9 +229,10 @@ function handleExecutionError({ error, res, context, appConfig }) {
   const errorMetadata = getAgentErrorMetadata(error, protectionEnabled);
   const statusCode = errorMetadata?.status ?? 500;
   const errorType =
-    statusCode >= 400 && statusCode < 500 ? 'invalid_request_error' : 'server_error';
+    errorMetadata?.type ??
+    (statusCode >= 400 && statusCode < 500 ? 'invalid_request_error' : 'server_error');
   const errorCode = errorMetadata?.code ?? null;
-  sendErrorResponse(res, statusCode, errorMessage, errorType, errorCode);
+  sendErrorResponse(res, statusCode, errorMessage, errorType, errorCode, error);
 }
 
 /**
@@ -350,6 +367,12 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
     envelope,
     runId: responseId,
     conversationId,
+    record: agentKeyRuns.open(req, {
+      runId: responseId,
+      agentId,
+      entry: 'chat_completions',
+      background: false,
+    }),
     connection: {
       isClosed: () => res.destroyed === true && res.writableEnded !== true,
       onClose: (listener) => {
@@ -385,7 +408,8 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
       terminalRunError.log(error, signal);
       return handleExecutionError({ error, res, context, appConfig });
     },
-    execute: async (execution) => {
+    balance: agentRunBalance,
+    execute: async (execution, scope) => {
       const agentPromise = db.getAgent({ id: agentId });
       // Validation may return before this promise is awaited; preserve the original
       // promise for the later await while avoiding an unhandled speculative rejection.
@@ -488,6 +512,8 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
         signal: execution.signal,
       });
 
+      // Whether the run is refused, rather than run without, an MCP server that does not load.
+      await resolveMCPStrict(req, appConfig, db);
       // Create tool loader
       const loadTools = createToolLoader({
         req,
@@ -512,7 +538,7 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
         getUserKey: db.getUserKey,
         getMessages: db.getMessages,
         getAccessibleMcpServerNames,
-        updateFilesUsage: db.updateFilesUsage,
+        recordFilesUsage: db.recordFilesUsage,
         getUserKeyValues: db.getUserKeyValues,
         getUserCodeFiles: db.getUserCodeFiles,
         getDeferredProvisionFiles: db.getDeferredProvisionFiles,
@@ -790,6 +816,17 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
         files: modelBoundFiles,
       });
 
+      // Every agent's tools have loaded: a strict run refuses here, before its first byte.
+      context.mcp = checkMCPLoad(req);
+      await scope.admitBalance({
+        req,
+        res,
+        user: principal.userId,
+        appConfig,
+        agent: primaryConfig,
+        prompt: request.messages,
+      });
+
       // Determine if streaming is enabled (check both request and agent config)
       const streamingDisabled = !!primaryConfig.model_parameters?.disableStreaming;
       const isStreaming = request.stream === true && !streamingDisabled;
@@ -799,15 +836,10 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
       const aggregator = isStreaming ? null : createOpenAIContentAggregator();
       // Set up response for streaming
       if (isStreaming) {
-        res.setHeader('Content-Type', 'text/event-stream');
-        res.setHeader('Cache-Control', 'no-cache');
-        res.setHeader('Connection', 'keep-alive');
-        res.setHeader('X-Accel-Buffering', 'no');
-        res.flushHeaders();
+        setupStreamingResponse(res);
 
-        // Send initial chunk with role
-        const initialChunk = createChunk(context, { role: 'assistant' });
-        writeSSE(res, initialChunk);
+        // Send initial chunk with role, and the MCP servers the run goes without
+        writeSSE(res, createFirstChunk(context));
       }
 
       // Create handler config for OpenAI streaming (only used when streaming)
@@ -1063,6 +1095,7 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
         user: { ...createSafeUser(req.user), id: userId },
         traceContext: { endpoint: EModelEndpoint.agents },
         tenantId: principal.tenantId,
+        granted: isGranted(req),
         isTemporary: isTemporaryTurn(req),
         /** Bills subagent child-run model calls (reported outside the
          *  streamEvents loop) into the same collectedUsage array. */
@@ -1191,7 +1224,7 @@ const executeOpenAIChatCompletion = async (envelope, { req, res }) => {
  *
  * POST /v1/chat/completions
  */
-const OpenAIChatCompletionController = async (req, res) => {
+const handleOpenAIChatCompletion = async (req, res) => {
   const receivedAt = Date.now();
   const validation = validateRequest(req.body);
   if (isChatCompletionValidationFailure(validation)) {
@@ -1340,7 +1373,7 @@ const GetModelController = async (req, res) => {
 };
 
 module.exports = {
-  OpenAIChatCompletionController,
+  OpenAIChatCompletionController: withChatCompletionOutputAdmission(handleOpenAIChatCompletion),
   ListModelsController,
   GetModelController,
 };

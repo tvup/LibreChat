@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { v4 } from 'uuid';
 import { useStore, useSetAtom, useAtomValue } from 'jotai';
-import {
-  Constants,
-  isAssistantsEndpoint,
-  isForcedTemporaryRetention,
-} from 'librechat-data-provider';
+import { Constants, isRetiredEndpoint, isForcedTemporaryRetention } from 'librechat-data-provider';
 import type { TMessage, Agents } from 'librechat-data-provider';
 import type { MissedRun } from './finished';
 import {
@@ -19,8 +15,8 @@ import {
   getBranchSiblingIndexesForTarget,
 } from '../../../core';
 import { useSubmission, useIsSubmitting, submissionByIndex } from '../../submission';
+import { attachRunApprovalAtom, pendingApprovalActionFamily } from '../../approval';
 import { activeGenerationCreatedAtByConvoId } from '../../steer/atoms';
-import { pendingApprovalActionFamily } from '../../approval';
 import { siblingIdxFamily, siblingKey } from '../../thread';
 import { detachedRunByConvoId } from '../../steer/queue';
 import { submissionStartFamily } from '../../generation';
@@ -65,8 +61,7 @@ export function useResumeOnLoad(
   } = streamHost.useResumeSettings(runIndex);
   const endpoint = currentConversation?.endpoint;
   const endpointType = currentConversation?.endpointType;
-  const actualEndpoint = endpointType ?? endpoint;
-  const resumableEnabled = !isAssistantsEndpoint(actualEndpoint);
+  const resumableEnabled = !isRetiredEndpoint(endpoint) && !isRetiredEndpoint(endpointType);
   const startupConfigSettled = configLoaded;
   const isRetentionForced = isForcedTemporaryRetention(retentionMode);
   // Track conversations we've already processed (either resumed or skipped)
@@ -338,6 +333,12 @@ export function useResumeOnLoad(
       consumedHandoffGenerationRef.current = handoffGenerationKey;
     }
     if (streamStatus.createdAt != null) {
+      jotaiStore.set(attachRunApprovalAtom, {
+        conversationId,
+        createdAt: streamStatus.createdAt,
+        mode: streamStatus.codeApprovalMode,
+        askedAt: streamStatus.askedAt,
+      });
       updateActiveGenerationCreatedAt(
         conversationId,
         streamStatus.createdAt,

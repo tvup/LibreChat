@@ -34,6 +34,7 @@ export * from './lanes';
 export * from './activity';
 export * from './code';
 export * from './markdown';
+export * from './clipboard';
 export {
   buildFilesByName,
   resolveInlineMedia,
@@ -41,11 +42,21 @@ export {
   stripSandboxScheme,
   toAbsoluteFilePath,
   attachmentRenderKey,
+  findAttachmentByPath,
   buildAttachmentsByName,
   buildConversationFilesIndex,
   buildConversationFilesByName,
 } from './media';
 export type { ConversationFilesIndex } from './media';
+export {
+  isImagePainted,
+  markImagePainted,
+  resetImageCaches,
+  cacheImageDimensions,
+  parseImageDimensions,
+  getCachedImageDimensions,
+} from './dimensions';
+export type { ImageDimensions } from './dimensions';
 export {
   triggerDownload,
   getDownloadFilename,
@@ -63,6 +74,6 @@ export * from './url';
 export * from './errors';
 export { isJson, extractJson } from './json';
 export * from './apps';
-export { isImageURL, getIconEndpoint, resolveProviderIcon } from './icons';
+export { isImageURL, getIconEndpoint, resolveProviderIcon, resolveFallbackProvider } from './icons';
 export type { ProviderIconParams, ProviderIconResolution } from './icons';
 export * from './same';

@@ -4,6 +4,7 @@ import type { AppConfig, IUser } from '@librechat/data-schemas';
 import type { AgentProjectContextRequest, ResolveChatProjectContextDeps } from '~/projects/context';
 import type { EventProjectBinding, GenerationJobMetadata } from '~/types/stream';
 import type { TurnConversationRequest } from '~/conversations/save';
+import type { HandoffAdmission } from '~/conversations/handoff';
 import type { ProjectsAccessDeps } from '~/projects/access';
 import {
   resolveChatProjectContext,
@@ -12,6 +13,7 @@ import {
 } from '~/projects/context';
 import { shouldPersistCodeWorkspaceInitializationError } from '~/code/errors';
 import { canUseProjects, projectsAccessFor } from '~/projects/access';
+import { getUnrequestedCodeApprovalMode } from '~/agents/hitl/byom';
 import { SUBSCRIPTION_SOURCE } from '~/agents/authority/context';
 import { assertChatProjectInstructions } from '~/projects/turn';
 
@@ -86,11 +88,20 @@ export function getInitializedAgentJobMetadata(
   req: EventProjectRequest,
   previous: GenerationJobMetadata['mcpRequestBody'],
   current: NonNullable<GenerationJobMetadata['mcpRequestBody']>,
-): Pick<GenerationJobMetadata, 'mcpRequestBody' | 'eventProject'> | undefined {
+  /** The run's agents once initialized, whose machines decide what an omitted approval mode means. */
+  agents: Parameters<typeof getUnrequestedCodeApprovalMode>[1] = [],
+): Pick<GenerationJobMetadata, 'mcpRequestBody' | 'eventProject' | 'codeApprovalMode'> | undefined {
   const project = req._eventChatProject;
-  if (project == null && JSON.stringify(current) === JSON.stringify(previous)) return;
+  const codeApprovalMode = getUnrequestedCodeApprovalMode(req.body?.codeApprovalMode, agents);
+  if (
+    project == null &&
+    codeApprovalMode == null &&
+    JSON.stringify(current) === JSON.stringify(previous)
+  )
+    return;
   return {
     mcpRequestBody: current,
+    ...(codeApprovalMode != null && { codeApprovalMode }),
     ...(project != null && {
       eventProject: {
         id: project.id,
@@ -169,8 +180,13 @@ export function persistEventTurnSnapshot<T>(
 export function shouldPersistEventInitializationError(
   req: EventProjectRequest,
   input: Parameters<typeof shouldPersistCodeWorkspaceInitializationError>[0],
+  handoff?: HandoffAdmission,
 ): boolean {
-  return canPersistEventFireError(req) && shouldPersistCodeWorkspaceInitializationError(input);
+  return (
+    handoff == null &&
+    canPersistEventFireError(req) &&
+    shouldPersistCodeWorkspaceInitializationError(input)
+  );
 }
 
 /** Uses the version already carried by fire deliveries, including those from older producers. */

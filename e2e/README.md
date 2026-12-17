@@ -61,6 +61,39 @@ authenticated shell, sends one real prompt, reloads the resulting conversation, 
 the conversation created by that run through LibreChat's authenticated API. Keep deterministic
 provider behavior and destructive database fixtures in the mock profile instead.
 
+## API key live test
+
+`e2e/keys/live.ts` sends real agent runs to a running deployment with a personal API key, and
+prints one line per case: case, `pass`/`fail`/`skipped`, HTTP status, duration, and on failure the
+error code and a truncated body. It covers each entry point (chat completions, Responses, background
+Responses, events), MCP servers by auth type, built-in tools, approval, refused keys, the rate,
+concurrency and balance limits, long and incrementally delivered streams, replicas, and delegated
+mode. It is a standalone Bun script with no dependencies.
+
+```sh
+bun e2e/keys/live.ts --dry-run           # what each case sends and whether it would run
+bun e2e/keys/live.ts --rows 1,5,6.rate   # a row, or single cases by id
+bun e2e/keys/live.ts --help              # every variable it reads
+```
+
+Everything comes from the environment. `LIVE_BASE_URL` defaults to `http://localhost:3080`;
+`LIVE_KEY` is the test user's key. Each other case names the variables it needs (agents such as
+`LIVE_AGENT` or `LIVE_AGENT_SIGNIN`, keys such as `LIVE_KEY_EXPIRED` or `LIVE_KEY_EMPTY`) and
+reports `skipped` with the missing names when they are unset. An agent for an MCP case lists the
+server's tools by name, or selects them all with `sys__all__sys_mcp_<server>`: the bare pin
+`sys__server__sys_mcp_<server>` marks the server as attached but loads none of its tools, so a run
+never reaches its sign-in and the MCP cases pass or fail for the wrong reason. Cases that need a
+deployment feature stay skipped until it is enabled: `LIVE_BACKGROUND=1` when
+`remoteApi.background.enabled` is on.
+Keep the values in a mode-600 file and load it with `set -a; . file; set +a`; the script never
+prints a key or token, and `--verbose` shows `Authorization` redacted.
+
+The runs use the deployment's model provider and are billed to the key's owner. Use a dedicated
+test account and a no-tool agent on an inexpensive model where possible. `6.rate` runs last and
+spends the minute's rate window (about `LIVE_RATE_MAX` + 1 requests, refused before any model call);
+it stops at the first 429. `4.background` prints a review link and waits for the key owner to
+approve in the browser, up to `LIVE_APPROVAL_WAIT_SECONDS`.
+
 ## Email Delivery
 
 The registered-email flow has a dedicated profile because enabling SMTP changes registration into a verification-required workflow. It starts a disposable local SMTP mailbox, verifies the setup account from the delivered message, and then tests the Settings → Account email change, verification link, notifications to both addresses, and login with the new address:
@@ -94,18 +127,20 @@ npm run e2e:mock:redis
 
 Memory mode explicitly disables Redis. Redis mode defaults to database 15 with a `LibreChatE2E` key prefix, and fails closed: the test server pings Redis and verifies that the generation job manager did not silently fall back to memory. Override `REDIS_URI` or `E2E_REDIS_KEY_PREFIX` when needed.
 
-Pull request CI runs the complete mock suite in memory mode across forty shards, plus a
+Pull request CI runs the complete mock suite in memory mode across thirty-six shards, plus a
 focused Redis transport suite across four, planned from the same recorded timings. The Redis
 suite covers streaming fidelity, steering, interrupts, resumptions, HITL approvals, completion,
 thread folding, model icons, and usage:
 
 ```sh
-npx playwright test --config=e2e/playwright.config.mock.ts --shard=1/40
+npx playwright test --config=e2e/playwright.config.mock.ts --shard=1/36
 npm run e2e:mock:redis:transport
 ```
 
 The nightly schedule and manual workflow dispatch run the complete mock suite in both stream
-modes, across forty memory shards and ten Redis shards.
+modes, across thirty-six memory shards and ten Redis shards. A nightly whose head commit already
+has a green push run on `dev` runs the Redis shards alone, because that push run passed the same
+memory shards; a manual dispatch always runs both.
 
 The mock config runs one worker unless you pass `--workers`:
 
@@ -129,7 +164,7 @@ npx playwright test --config=e2e/playwright.config.mock.ts --project=chromium-se
 - Spec files that change what every worker sees belong to a second project, `<profile>-serial`
   (`chrome-serial` in CI): specs that spawn tooling, rewrite the server's base config, override
   config for a whole role or group, or set, reset or read a fake harness server's behavior and
-  request log (label, code, RAG, assistants, git host, Flux, MCP app), which every worker's
+  request log (label, code, RAG, git host, Flux, MCP app), which every worker's
   requests share, or start the management OIDC fixture, whose one port, user and tenant every
   management spec uses. `e2e/setup/serial.ts` finds them by those patterns, so a new spec that does
   any of this is serial without being listed. A spec that touches only its user's data, a
@@ -151,11 +186,14 @@ test count, so new specs need nothing.
 
 The timings keep themselves current. On each push to `dev`, `.github/workflows/playwright-timings.yml`
 rebuilds them from the three most recent green runs on `dev` and publishes the result as an
-`e2e-shard-timings` artifact, kept for 90 days. The `Shard timings` job of a later run on any
-branch, stacked pull requests and the nightly included, downloads the newest one built on `dev`
-and hands the same copy to every shard, because shards that planned from different timings would
-run a spec twice or not at all. `e2e/timings.mock.json` is the fallback whenever no artifact can be
-read, so it only needs rebuilding if the published timings stop being refreshed. Rebuilding it is the command the workflow runs: each shard's report artifact
+`e2e-shard-timings` artifact, kept for 90 days. Every shard of a later run on any branch,
+stacked pull requests and the nightly included, downloads the newest one built on `dev` that is
+ten minutes or more older than its run, so all of its shards and any re-run of them read the same
+copy: shards that planned from different timings would run a spec twice or not at all. Each shard
+reports a digest of the file it planned from, and the `e2e` gate fails a run whose shards
+disagree. `e2e/timings.mock.json` is the fallback when there is no artifact or it is malformed
+(a failed download fails the shard instead), so it only needs rebuilding if the published timings
+stop being refreshed. Rebuilding it is the command the workflow runs: each shard's report artifact
 carries a `results.json`, so download the `playwright-report-memory-*` artifacts of a few recent
 runs and rebuild the file from them. A spec measured by several runs is recorded at their mean,
 which keeps one slow runner from skewing it:
