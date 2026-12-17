@@ -3386,7 +3386,6 @@
   "com_ui_queue_start_new_chat": "Start in a new chat",
   "com_ui_queued_attachment_count": "{{0}} attachments queued with this message",
   "com_ui_queued_messages": "Queued messages",
-  "com_ui_quote_selection": "Quote selection",
   "com_ui_queued_quote_count": "{{0}} quoted excerpts included with this message",
   "com_ui_queued_turn_failed": "Queued message failed",
   "com_ui_queued_turn_reconciliation_hint": "We could not yet confirm whether this message reached the agent. Messages queued after it wait until it is confirmed or released, which happens on its own.",

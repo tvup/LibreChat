@@ -29,7 +29,6 @@ import ConversationStarters from './Input/ConversationStarters';
 import ProjectBadge from '~/components/Projects/ProjectBadge';
 import { OwnerTextProvider } from './Messages/PrivateText';
 import { TargetContext } from '~/Providers/TargetContext';
-import QuoteSelection from './Messages/QuoteSelection';
 import PlaygroundHost from './Playground/Host';
 import useTarget from '~/hooks/Chat/target';
 import { useAddedResponse } from '~/hooks';
@@ -293,7 +292,6 @@ function ChatViewPane({
                             configuredFooter={configuredFooter}
                             submission={rootSubmission}
                           />
-                          <QuoteSelection />
                         </TraceSurface>
                       </Presentation>
                     </ComposerPreferencesContext.Provider>
