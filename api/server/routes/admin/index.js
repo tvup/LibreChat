@@ -1,6 +1,15 @@
 const express = require('express');
 const { requireAdmin } = require('@librechat/api');
+const { SystemCapabilities } = require('@librechat/data-schemas');
+const { requireCapability } = require('~/server/middleware/roles/capabilities');
 const middleware = require('~/server/middleware');
+
+const requireAdminAccess = requireCapability(SystemCapabilities.ACCESS_ADMIN);
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** Any role with ACCESS_ADMIN may view the fork's admin pages; changing anything takes ADMIN. */
+const requireForkAdmin = (req, res, next) =>
+  READ_METHODS.has(req.method) ? requireAdminAccess(req, res, next) : requireAdmin(req, res, next);
 
 const router = express.Router();
 
@@ -47,9 +56,9 @@ router.use('/langfuse', require('./langfuse'));
 router.use('/audit-log', require('./audit'));
 router.use('/events', require('./events'));
 
-/** The fork's own admin routes are built for the ADMIN role, not for capabilities. */
+/** The fork's own admin routes: readable with ACCESS_ADMIN, writable by the ADMIN role only. */
 router.use(middleware.requireJwtAuth);
-router.use(requireAdmin);
+router.use(requireForkAdmin);
 
 router.use('/dashboard', require('./dashboard'));
 router.use('/banners', require('./banners'));
