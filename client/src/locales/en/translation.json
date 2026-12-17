@@ -5238,7 +5238,6 @@
   "com_ui_events_reply_failed_empty": "The answer was not posted back: the run left no answer.",
   "com_ui_events_reply_failed_run": "Nothing was posted back: the run did not finish.",
   "com_ui_events_reply_failed_generic": "The answer was not posted back.",
-  "com_ui_automations_filter_name": "Filter by name...",
   "com_ui_device_title": "Sign in a device",
   "com_ui_device_loading": "Loading sign-in request…",
   "com_ui_device_code_label": "Device code",

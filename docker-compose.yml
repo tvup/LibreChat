@@ -66,7 +66,6 @@ services:
       - ./client/public/pages:/app/client/public/pages
       - ./api/app/clients/tools/structured/FluxAPI.js:/app/api/app/clients/tools/structured/FluxAPI.js
       - ./api/server/controllers/agents/callbacks.js:/app/api/server/controllers/agents/callbacks.js
-      - ./api/server/controllers/agents/client.js:/app/api/server/controllers/agents/client.js
       - ./api/app/clients/tools/structured/StableDiffusion.js:/app/api/app/clients/tools/structured/StableDiffusion.js
       - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
       - ./api/server/routes/roles.js:/app/api/server/routes/roles.js
