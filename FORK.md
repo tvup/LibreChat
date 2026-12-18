@@ -29,6 +29,7 @@ git diff --stat upstream/main HEAD
 | **Værktøjer** | AtlasCloud-billedgenerering, FluxAPI-rettelser (stopper når et billede afvises af moderation), `/api/files/from-url` til kald fra andre tjenester, og en egen code interpreter (`code-shim/`) | `api/app/clients/tools/structured/*`, `api/server/routes/files/from-url.js` |
 | **Responses API** | Nye samtaler får titel fra `metadata.title` eller fra første prompt | `packages/api/src/agents/responses/foreground.ts` |
 | **`/v1/models`** | Agenter viser nu også `model` og `context_length` | `api/server/controllers/agents/openai.js`, `packages/data-schemas/src/methods/agent.ts` |
+| **Docker** | `docker-compose.yml` er upstreams egen. Forkens mounts, `CONFIG_BYPASS_VALIDATION=true` og deaktiveringen af upstreams `admin-panel` ligger i `docker-compose.fork.yml`; det maskinspecifikke (netværket `ai-network`, `./data`, stien til `atlascloud-mcp`) ligger i den gitignorede `docker-compose.override.yml`. `.env` indlæser dem med `COMPOSE_FILE=docker-compose.yml:docker-compose.fork.yml:docker-compose.override.yml`. | `docker-compose.fork.yml` |
 | **Diverse** | Statiske sider `/terms` og `/privacy`, `scripts/upgrade.sh`, `.nvmrc` sat til Node 22, og `ai-tokenizer` som afhængighed i rodens `package.json` | |
 
 ## Hvor vi ændrer upstreams opførsel
@@ -38,12 +39,11 @@ Her opstår merge-konflikterne ved hver opgradering.
 1. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
 2. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
 3. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
-4. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~33 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
 
 ## Ting værd at kigge på
 
 - **`linkVerifiedAccounts: true`** går bevidst imod upstream. Upstream afviser login når e-mailen tilhører en konto hos en anden udbyder, og har en åben branch netop om det sikkerhedsproblem (Google/Microsoft med samme e-mail). Vores version stoler på udbyderens `email_verified`. Det er fint for Google, men værd at overveje for OpenID/Microsoft.
-- **Bind mounts:** vi kører upstreams `librechat-dev:latest`-image med vores egne filer lagt ovenpå. Hvis imaget og vores checkout ikke kommer fra samme upstream-commit, kører de mountede filer mod en anden version af resten af koden. Hver ny fil, vi ændrer, skal også tilføjes som mount.
+- **Bind mounts:** vi kører upstreams `librechat-dev:latest`-image med vores egne filer lagt ovenpå. Hvis imaget og vores checkout ikke kommer fra samme upstream-commit, kører de mountede filer mod en anden version af resten af koden. Hver ny fil, vi ændrer, skal også tilføjes som mount i `docker-compose.fork.yml`.
 - **Adgang til samtaler og logs:** alle roller med `ACCESS_ADMIN` kan læse `/api/admin/conversations` og `/api/admin/logs`, altså alle brugeres samtaler. Det er en bevidst beslutning, men en privatlivsmæssig konsekvens man skal være opmærksom på.
 - **Småting:** AtlasCloud-manifestet (`api/app/clients/tools/manifest.json`) har `icon: https://example.com/icon.png` som pladsholder, og `/impersonate/return` laver Mongoose-opslag direkte i `/api`.
 

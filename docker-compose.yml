@@ -26,7 +26,6 @@ services:
       - LIBRECHAT_TEMP_CREDENTIALS_PATH=/app/data/.env.temp
       - RAG_PORT=${RAG_PORT:-8000}
       - RAG_API_URL=http://rag_api:${RAG_PORT:-8000}
-      - CONFIG_BYPASS_VALIDATION=true
       - PROXY=${PROXY:-}
       - HTTP_PROXY=${HTTP_PROXY:-}
       - HTTPS_PROXY=${HTTPS_PROXY:-}
@@ -38,43 +37,27 @@ services:
       - type: bind
         source: ./.env
         target: /app/.env
-      - ./librechat.yaml:/app/librechat.yaml
       - ./images:/app/client/public/images
       - ./uploads:/app/uploads
       - ./logs:/app/logs
-      - ./packages/api/dist:/app/packages/api/dist
-      - ./packages/data-provider/dist:/app/packages/data-provider/dist
-      - ./packages/data-schemas/dist:/app/packages/data-schemas/dist
-      - ./api/server/routes/admin:/app/api/server/routes/admin
-      - ./api/server/middleware/checkBan.js:/app/api/server/middleware/checkBan.js
-      - ./api/server/middleware/uaParser.js:/app/api/server/middleware/uaParser.js
-      - ./api/server/controllers/agents/openai.js:/app/api/server/controllers/agents/openai.js
-      - ./api/server/routes/config.js:/app/api/server/routes/config.js
-      - ./api/server/routes/index.js:/app/api/server/routes/index.js
-      - ./api/server/index.js:/app/api/server/index.js
-      - ./api/server/controllers/ModelController.js:/app/api/server/controllers/ModelController.js
-      - ./api/strategies/socialLogin.js:/app/api/strategies/socialLogin.js
-      - ./api/server/routes/user.js:/app/api/server/routes/user.js
-      - ./api/server/routes/device.js:/app/api/server/routes/device.js
-      - ./api/server/routes/oauthDevice.js:/app/api/server/routes/oauthDevice.js
-      - ./api/server/services/DeviceAuth.js:/app/api/server/services/DeviceAuth.js
-      - ./api/server/middleware/requireJwtAuth.js:/app/api/server/middleware/requireJwtAuth.js
-      - ./api/server/middleware/limiters/deviceAuthLimiter.js:/app/api/server/middleware/limiters/deviceAuthLimiter.js
-      - ./api/server/routes/agents/middleware.js:/app/api/server/routes/agents/middleware.js
-      - ./client/dist:/app/client/dist
-      - ./client/public/pages:/app/client/public/pages
-      - ./api/app/clients/tools/structured/FluxAPI.js:/app/api/app/clients/tools/structured/FluxAPI.js
-      - ./api/server/controllers/agents/callbacks.js:/app/api/server/controllers/agents/callbacks.js
-      - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
-      - ./api/server/routes/files/index.js:/app/api/server/routes/files/index.js
-      - ./api/server/routes/files/from-url.js:/app/api/server/routes/files/from-url.js
-      - ./api/app/clients/tools/index.js:/app/api/app/clients/tools/index.js
-      - ./api/app/clients/tools/manifest.json:/app/api/app/clients/tools/manifest.json
-      - ./api/app/clients/tools/util/handleTools.js:/app/api/app/clients/tools/util/handleTools.js
-      - ./api/app/clients/tools/structured/AtlasCloudImageTool.js:/app/api/app/clients/tools/structured/AtlasCloudImageTool.js
-      - /home/tvup/Projects/atlascloud-mcp:/app/mcp/atlascloud:ro
       - ./skill:/app/skill
-      - ./data:/app/data
+      - librechat-data:/app/data
+  admin-panel:
+    container_name: admin-panel
+    image: registry.librechat.ai/librechat-ai/librechat-admin-panel:latest
+    ports:
+      - "${ADMIN_PANEL_PORT:-3000}:3000"
+    depends_on:
+      - api
+    restart: always
+    environment:
+      - PORT=3000
+      # Plain expansion (not :?) so `docker compose down`/`pull` still run when this is unset.
+      # The panel itself refuses to start without it; set ADMIN_PANEL_SESSION_SECRET in .env.
+      - SESSION_SECRET=${ADMIN_PANEL_SESSION_SECRET}
+      - API_SERVER_URL=http://api:${PORT:-3080}
+      - VITE_API_BASE_URL=${DOMAIN_CLIENT:-http://localhost:3080}
+      - SESSION_COOKIE_SECURE=${ADMIN_PANEL_SESSION_COOKIE_SECURE:-false}
   mongodb:
     container_name: chat-mongodb
     image: docker.io/library/mongo:8.0.20
@@ -119,9 +102,3 @@ services:
 volumes:
   pgdata2:
   librechat-data:
-
-
-networks:
-  default:
-    external: true
-    name: ai-network

@@ -1,0 +1,47 @@
+# The fork's additions to upstream's docker-compose.yml, so that file stays upstream's own.
+# Compose loads it through COMPOSE_FILE in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.fork.yml:docker-compose.override.yml
+# Machine-specific settings (host paths, networks, local services) belong in the gitignored
+# docker-compose.override.yml.
+#
+# The api container runs upstream's librechat-dev image with the fork's files mounted on top.
+# A file the fork changes or adds under api/ or client/ must be listed here.
+services:
+  api:
+    environment:
+      - CONFIG_BYPASS_VALIDATION=true
+    volumes:
+      - ./packages/api/dist:/app/packages/api/dist
+      - ./packages/data-provider/dist:/app/packages/data-provider/dist
+      - ./packages/data-schemas/dist:/app/packages/data-schemas/dist
+      - ./client/dist:/app/client/dist
+      - ./client/public/pages:/app/client/public/pages
+      - ./api/server/index.js:/app/api/server/index.js
+      - ./api/server/routes/index.js:/app/api/server/routes/index.js
+      - ./api/server/routes/admin:/app/api/server/routes/admin
+      - ./api/server/routes/config.js:/app/api/server/routes/config.js
+      - ./api/server/routes/user.js:/app/api/server/routes/user.js
+      - ./api/server/routes/device.js:/app/api/server/routes/device.js
+      - ./api/server/routes/oauthDevice.js:/app/api/server/routes/oauthDevice.js
+      - ./api/server/routes/agents/middleware.js:/app/api/server/routes/agents/middleware.js
+      - ./api/server/routes/files/index.js:/app/api/server/routes/files/index.js
+      - ./api/server/routes/files/from-url.js:/app/api/server/routes/files/from-url.js
+      - ./api/server/middleware/checkBan.js:/app/api/server/middleware/checkBan.js
+      - ./api/server/middleware/uaParser.js:/app/api/server/middleware/uaParser.js
+      - ./api/server/middleware/requireJwtAuth.js:/app/api/server/middleware/requireJwtAuth.js
+      - ./api/server/middleware/limiters/deviceAuthLimiter.js:/app/api/server/middleware/limiters/deviceAuthLimiter.js
+      - ./api/server/controllers/ModelController.js:/app/api/server/controllers/ModelController.js
+      - ./api/server/controllers/agents/openai.js:/app/api/server/controllers/agents/openai.js
+      - ./api/server/controllers/agents/callbacks.js:/app/api/server/controllers/agents/callbacks.js
+      - ./api/server/services/DeviceAuth.js:/app/api/server/services/DeviceAuth.js
+      - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
+      - ./api/strategies/socialLogin.js:/app/api/strategies/socialLogin.js
+      - ./api/app/clients/tools/index.js:/app/api/app/clients/tools/index.js
+      - ./api/app/clients/tools/manifest.json:/app/api/app/clients/tools/manifest.json
+      - ./api/app/clients/tools/util/handleTools.js:/app/api/app/clients/tools/util/handleTools.js
+      - ./api/app/clients/tools/structured/FluxAPI.js:/app/api/app/clients/tools/structured/FluxAPI.js
+      - ./api/app/clients/tools/structured/AtlasCloudImageTool.js:/app/api/app/clients/tools/structured/AtlasCloudImageTool.js
+
+  # The fork serves its own admin pages; keep upstream's admin panel from starting.
+  admin-panel:
+    profiles: ['disabled']
