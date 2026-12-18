@@ -55,29 +55,29 @@ export const fluxApiSchema: ExtendedJsonSchema = {
         'Text prompt for image generation. Required when action is "generate". Not used for list_finetunes.',
     },
     width: {
-      type: 'string',
+      type: 'number',
       description:
         'Width of the generated image in pixels. Must be a multiple of 32. Default is 1024.',
     },
     height: {
-      type: 'string',
+      type: 'number',
       description:
         'Height of the generated image in pixels. Must be a multiple of 32. Default is 768.',
     },
     prompt_upsampling: {
-      type: 'string',
-      description: 'Whether to perform upsampling on the prompt. Use "true" or "false".',
+      type: 'boolean',
+      description: 'Whether to perform upsampling on the prompt.',
     },
     steps: {
-      type: 'string',
+      type: 'integer',
       description: 'Number of steps to run the model for, a number from 1 to 50. Default is 40.',
     },
     seed: {
-      type: 'string',
+      type: 'number',
       description: 'Optional seed for reproducibility.',
     },
     safety_tolerance: {
-      type: 'string',
+      type: 'number',
       description:
         'Tolerance level for input and output moderation. Between 0 and 6, 0 being most strict, 6 being least strict.',
     },
@@ -94,20 +94,20 @@ export const fluxApiSchema: ExtendedJsonSchema = {
       description: 'Endpoint to use for image generation.',
     },
     raw: {
-      type: 'string',
+      type: 'boolean',
       description:
-        'Generate less processed, more natural-looking images. Only works for /v1/flux-pro-1.1-ultra. Use "true" or "false".',
+        'Generate less processed, more natural-looking images. Only works for /v1/flux-pro-1.1-ultra.',
     },
     finetune_id: {
       type: 'string',
       description: 'ID of the finetuned model to use',
     },
     finetune_strength: {
-      type: 'string',
+      type: 'number',
       description: 'Strength of the finetuning effect (typically between 0.1 and 1.2)',
     },
     guidance: {
-      type: 'string',
+      type: 'number',
       description: 'Guidance scale for finetuned models',
     },
     aspect_ratio: {

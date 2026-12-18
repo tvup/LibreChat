@@ -38,7 +38,6 @@ Her opstår merge-konflikterne ved hver opgradering.
 
 1. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
 2. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
-3. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
 
 ## Ting værd at kigge på
 
