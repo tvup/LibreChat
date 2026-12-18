@@ -35,8 +35,6 @@ export interface ModelsServiceDeps {
   defaultEndpointsConfig: EndpointConfig;
   loadAsyncEndpoints: (config: AppConfig) => Promise<EndpointConfig>;
   loadDefaultEndpointModels?: typeof loadDefaultEndpointModels;
-  /** Narrows every catalog the service returns, e.g. to hide admin-disabled models. */
-  filterModels?: (catalog: TModelsConfig) => Promise<TModelsConfig>;
   credentials?: CatalogCredentials;
 }
 
@@ -68,11 +66,7 @@ export function createModelsService(deps: ModelsServiceDeps): {
       deps.loadDefaultModels(req),
       deps.loadConfigModels(req),
     ]);
-    return filterCatalog({ ...defaults, ...configured });
-  }
-
-  function filterCatalog(catalog: TModelsConfig): Promise<TModelsConfig> {
-    return deps.filterModels ? deps.filterModels(catalog) : Promise.resolve(catalog);
+    return { ...defaults, ...configured };
   }
 
   async function resolveConfig(req: ServerRequest): Promise<AppConfig> {
@@ -95,19 +89,17 @@ export function createModelsService(deps: ModelsServiceDeps): {
       ? await deps.loadConfigModels(req, endpoint, options)
       : await deps.loadConfigModels(req, endpoint);
     if (Object.prototype.hasOwnProperty.call(configured, endpoint)) {
-      return filterCatalog({ [endpoint]: configured[endpoint] });
+      return { [endpoint]: configured[endpoint] };
     }
     const loadDefault = deps.loadDefaultEndpointModels ?? loadDefaultEndpointModels;
-    return filterCatalog(
-      await (options?.strictDiscovery
-        ? loadDefault(
-            req,
-            config,
-            endpoint,
-            deps.credentials ? { ...options, credentials: deps.credentials } : options,
-          )
-        : loadDefault(req, config, endpoint)),
-    );
+    return options?.strictDiscovery
+      ? loadDefault(
+          req,
+          config,
+          endpoint,
+          deps.credentials ? { ...options, credentials: deps.credentials } : options,
+        )
+      : loadDefault(req, config, endpoint);
   }
 
   /** One load per request and endpoint name, shared while in flight and kept once settled. */

@@ -1,5 +1,6 @@
-const { createModelsService, adminModelOverrideService } = require('@librechat/api');
 const { getUserKey, getUserKeyValues } = require('~/models');
+const { createModelsService } = require('@librechat/api');
+const { adminModelOverrideService } = require('@librechat/api');
 const {
   config,
   getAppConfig,
@@ -14,6 +15,7 @@ module.exports = createModelsService({
   loadConfigModels,
   loadAsyncEndpoints,
   defaultEndpointsConfig: config,
-  filterModels: adminModelOverrideService.filterModelsConfig,
+  /** The fork's admin model overrides: hides disabled models from every catalog. */
+  ...adminModelOverrideService.withModelOverrides({ loadDefaultModels, loadConfigModels }),
   credentials: { getUserKey, getUserKeyValues },
 });

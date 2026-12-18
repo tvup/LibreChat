@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 import { logger } from '@librechat/data-schemas';
 import type { TModelsConfig } from 'librechat-data-provider';
+import type { ModelsServiceDeps } from '~/endpoints/config/service';
+import { loadDefaultEndpointModels } from '~/endpoints/config/defaults';
+
+type CatalogLoaders = Required<
+  Pick<ModelsServiceDeps, 'loadDefaultModels' | 'loadConfigModels' | 'loadDefaultEndpointModels'>
+>;
 
 const modelOverrideSchema = new mongoose.Schema(
   {
@@ -54,6 +60,25 @@ export async function filterModelsConfig(catalog: TModelsConfig): Promise<TModel
         : models;
   }
   return filtered;
+}
+
+/**
+ * The models service's catalog loaders with admin-disabled models removed from every catalog they
+ * return. Spread into `createModelsService`'s deps after the plain loaders, so the service itself
+ * stays upstream's.
+ */
+export function withModelOverrides(
+  loaders: Pick<ModelsServiceDeps, 'loadDefaultModels' | 'loadConfigModels'>,
+): CatalogLoaders {
+  const filtered =
+    <A extends unknown[]>(load: (...args: A) => Promise<TModelsConfig>) =>
+    async (...args: A): Promise<TModelsConfig> =>
+      filterModelsConfig(await load(...args));
+  return {
+    loadDefaultModels: filtered(loaders.loadDefaultModels),
+    loadConfigModels: filtered(loaders.loadConfigModels),
+    loadDefaultEndpointModels: filtered(loadDefaultEndpointModels),
+  };
 }
 
 export async function setDisabledModels(endpoint: string, disabledModels: string[]): Promise<void> {
