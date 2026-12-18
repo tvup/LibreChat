@@ -36,15 +36,13 @@ git diff --stat upstream/main HEAD
 Her opstår merge-konflikterne ved hver opgradering.
 
 1. **Admin-routes samlet i én router** (`api/server/routes/admin/index.js`). Upstreams 10+ separate `app.use('/api/admin/...')` er erstattet af `routes.admin` i både `api/server/index.js` og `api/server/experimental.js`. Hver gang upstream tilføjer en admin-route, skal den også ind i vores router.
-2. **`MCPManager`** sender `__caller_user_id` med i argumenterne til **alle** MCP-tool-kald.
-3. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
-4. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
-5. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
-6. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~33 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
+2. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
+3. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
+4. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
+5. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~33 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
 
 ## Ting værd at kigge på
 
-- **`__caller_user_id` sendes til alle MCP-servere,** også eksterne (`packages/api/src/mcp/MCPManager.ts`). Det afslører brugerens LibreChat-id over for tredjepart. Servere med `additionalProperties: false` kan desuden afvise kaldet. Det bør begrænses til de servere der bruger feltet, fx atlascloud.
 - **`linkVerifiedAccounts: true`** går bevidst imod upstream. Upstream afviser login når e-mailen tilhører en konto hos en anden udbyder, og har en åben branch netop om det sikkerhedsproblem (Google/Microsoft med samme e-mail). Vores version stoler på udbyderens `email_verified`. Det er fint for Google, men værd at overveje for OpenID/Microsoft.
 - **Bind mounts:** vi kører upstreams `librechat-dev:latest`-image med vores egne filer lagt ovenpå. Hvis imaget og vores checkout ikke kommer fra samme upstream-commit, kører de mountede filer mod en anden version af resten af koden. Hver ny fil, vi ændrer, skal også tilføjes som mount.
 - **Adgang til samtaler og logs:** alle roller med `ACCESS_ADMIN` kan læse `/api/admin/conversations` og `/api/admin/logs`, altså alle brugeres samtaler. Det er en bevidst beslutning, men en privatlivsmæssig konsekvens man skal være opmærksom på.

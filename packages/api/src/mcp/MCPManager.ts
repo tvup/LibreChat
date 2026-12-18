@@ -2232,17 +2232,6 @@ Please follow these instructions when using tools from the respective MCP server
           );
           effectiveArguments = omitEmptyOptionalToolArgs(toolArguments, inputSchema);
         }
-        /**
-         * Forken-only: injicér caller's user-id i tool-arguments som
-         * `__caller_user_id`. MCP-tools der har brug for at vide hvilken
-         * LibreChat-bruger der trigger tool-call'et (fx for at registrere
-         * filer i Files-collection under den rigtige owner) kan læse den
-         * fra args. MCP-tools der ikke bruger den ignorerer feltet.
-         */
-        const enrichedArguments =
-          userId != null
-            ? { ...(effectiveArguments ?? {}), __caller_user_id: String(userId) }
-            : effectiveArguments;
 
         const requestTool = async () => {
           if (isScheduledMCPBearer(requestScopedConnections) && directBearerRecovery) {
@@ -2286,7 +2275,7 @@ Please follow these instructions when using tools from the respective MCP server
                   method: 'tools/call',
                   params: {
                     name: toolName,
-                    arguments: enrichedArguments,
+                    arguments: effectiveArguments,
                   },
                 },
                 CallToolResultSchema,
