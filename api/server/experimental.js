@@ -780,7 +780,9 @@ if (cluster.isMaster) {
     app.use('/api', attachAuditPolicy);
     app.use('/api/auth', preAuthTenantMiddleware, routes.auth);
     app.use('/api/insights', routes.insights);
-    app.use('/api/admin', routes.admin);
+    app.use('/api/admin', routes.adminAuth);
+    app.use('/api/admin/skills', routes.adminSkills);
+    app.use('/api/admin/code-environments', routes.adminCodeEnvironments);
     app.use('/api/code-environments', routes.codeEnvironments);
     app.use('/api/actions', routes.actions);
     app.use('/api/keys', routes.keys);

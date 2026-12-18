@@ -13,9 +13,6 @@ const requireForkAdmin = (req, res, next) =>
 
 const router = express.Router();
 
-// Auth routes (some don't require admin, e.g. login)
-router.use('/', require('./auth'));
-
 // Return from impersonation — requires JWT but NOT admin (since the impersonated user isn't admin)
 router.post('/impersonate/return', middleware.requireJwtAuth, async (req, res) => {
   try {
@@ -40,21 +37,6 @@ router.post('/impersonate/return', middleware.requireJwtAuth, async (req, res) =
     res.status(500).json({ message: 'Error returning from impersonation' });
   }
 });
-
-/**
- * Upstream's admin routes authenticate and gate themselves with capabilities, so a role granted
- * those capabilities can use them without being ADMIN.
- */
-router.use('/users', require('./users'));
-router.use('/roles', require('./roles'));
-router.use('/config', require('./config'));
-router.use('/grants', require('./grants'));
-router.use('/groups', require('./groups'));
-router.use('/skills', require('./skills'));
-router.use('/code-environments', require('./code'));
-router.use('/langfuse', require('./langfuse'));
-router.use('/audit-log', require('./audit'));
-router.use('/events', require('./events'));
 
 /** The fork's own admin routes: readable with ACCESS_ADMIN, writable by the ADMIN role only. */
 router.use(middleware.requireJwtAuth);

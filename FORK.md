@@ -22,7 +22,7 @@ git diff --stat upstream/main HEAD
 | Område | Hvad | Hvor |
 |---|---|---|
 | **Device Flow (RFC 8628)** | Login for CLI-klienter: `/oauth/device/code`, `/oauth/token`, `/oauth/refresh`, godkendelsessiden `/device`, en liste over enheder i Indstillinger og `deviceAuth` i yaml-konfigurationen. Det er den største og bedst testede del. | `packages/api/src/device/*`, `packages/data-schemas/src/methods/deviceAuth.ts`, `client/src/components/Device`, `api/server/middleware/requireJwtAuth.js`, `packages/api/src/middleware/remoteAgentAuth.ts` |
-| **Admin-backend** | Endpoints under `/api/admin/` til dashboard, bannere, samtaler, filer, sessioner, logs, endpoints, MCP (inkl. reinitialize), transaktioner, social mappings, modeller, ban-status/violations og impersonation. Alle at læse for roller med `ACCESS_ADMIN`; at ændre noget kræver rollen ADMIN. | `api/server/routes/admin/*`, `packages/api/src/admin/*` |
+| **Admin-backend** | Endpoints under `/api/admin/` til dashboard, bannere, samtaler, filer, sessioner, logs, endpoints, MCP (inkl. reinitialize), transaktioner, social mappings, modeller, ban-status/violations og impersonation. Alle at læse for roller med `ACCESS_ADMIN`; at ændre noget kræver rollen ADMIN. Routerne samles i `api/server/routes/admin/fork.js`, der mountes efter upstreams admin-routes. | `api/server/routes/admin/*`, `packages/api/src/admin/*` |
 | **OpenAI-modelstyring** | Siden `/admin/openai-models` og et filter på modelkataloget, så admin kan skjule modeller | `client/src/components/Admin/OpenAIModelsPage.tsx`, `packages/api/src/admin/modelOverrideService.ts`, en `filterModels`-hook i `createModelsService` |
 | **Konti** | Foretrukket navn, liste over tilknyttede konti, admin-styret kobling fra e-mail til konto, og automatisk sammenkobling af konti via verificeret e-mail (`linkVerifiedAccounts: true`) | `api/strategies/socialLogin.js`, `packages/api/src/auth/social.ts`, `api/server/routes/user.js` |
 | **TTS** | Cache af oplæsninger på disk (`data/tts-cache`, `speech.tts.cacheMaxAgeDays`) | `api/server/services/Files/Audio/TTSService.js` |
@@ -35,11 +35,10 @@ git diff --stat upstream/main HEAD
 
 Her opstår merge-konflikterne ved hver opgradering.
 
-1. **Admin-routes samlet i én router** (`api/server/routes/admin/index.js`). Upstreams 10+ separate `app.use('/api/admin/...')` er erstattet af `routes.admin` i både `api/server/index.js` og `api/server/experimental.js`. Hver gang upstream tilføjer en admin-route, skal den også ind i vores router.
-2. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
-3. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
-4. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
-5. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~33 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
+1. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
+2. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
+3. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
+4. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~33 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
 
 ## Ting værd at kigge på
 
