@@ -1,11 +1,12 @@
 # Forskelle mellem tvup/master og LibreChat-AI/LibreChat:main
 
-Analyseret 2026-12-17.
+Analyseret 2026-12-18.
 
 - **Upstream:** `LibreChat-AI/LibreChat:main` = `b3701195f6` (2026-12-15). Samme commit som `upstream/main`; remoten `danny-avila/LibreChat` er det samme repo.
-- **Fork:** `tvup/master` = `f5f277695e`
-- **Status:** 87 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
-- **Nettodiff:** 136 filer, +8.604 / −842 linjer
+- **Fork:** `tvup/master`, den commit der indeholder denne version af filen.
+- **Status:** 97 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
+- **Nettodiff:** 129 filer, +8.484 / −57 linjer. 69 filer er nye, 60 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
+- **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: syv ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
 
 Historikken er rodet, fordi meget er tilføjet og senere fjernet igen (admin-GUI, "Quote selection", StreamAudio-ændringer og andet). Analysen bygger derfor på den samlede forskel mellem de to grene, ikke på de enkelte commits.
 

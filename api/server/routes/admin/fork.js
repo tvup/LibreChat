@@ -38,6 +38,9 @@ router.post('/impersonate/return', middleware.requireJwtAuth, async (req, res) =
   }
 });
 
+/** The fork's user administration; it gates itself (READ_USERS to read, ADMIN to change). */
+router.use('/users', require('./accounts'));
+
 /** The fork's own admin routes: readable with ACCESS_ADMIN, writable by the ADMIN role only. */
 router.use(middleware.requireJwtAuth);
 router.use(requireForkAdmin);
