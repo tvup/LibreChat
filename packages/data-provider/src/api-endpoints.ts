@@ -772,17 +772,21 @@ export const toolFavorites = () => `${BASE_URL}/api/user/settings/favorites/tool
 export const toolFavorite = (itemType: string, itemId: string) =>
   `${toolFavorites()}/${itemType}/${encodeURIComponent(itemId)}`;
 
-/* Roles
- * - GET /api/roles/:name (read-only, alle authed users — bruges af hoved-
- *   klientens AuthContext til at vise/skjule chat-features pr. role)
- * - /api/admin/roles/:name/permissions (capability-gated PATCH — bruges
- *   af admin-GUI'en til at opdatere permissions)
- */
+/* Roles */
 export const roles = () => `${BASE_URL}/api/roles`;
 export const adminRoles = () => `${BASE_URL}/api/admin/roles`;
 export const getRole = (roleName: string) => `${roles()}/${encodeURIComponent(roleName)}`;
-export const updateRolePermissions = (roleName: string) =>
-  `${adminRoles()}/${encodeURIComponent(roleName)}/permissions`;
+export const updatePromptPermissions = (roleName: string) => `${getRole(roleName)}/prompts`;
+export const updateMemoryPermissions = (roleName: string) => `${getRole(roleName)}/memories`;
+export const updateAgentPermissions = (roleName: string) => `${getRole(roleName)}/agents`;
+export const updatePeoplePickerPermissions = (roleName: string) =>
+  `${getRole(roleName)}/people-picker`;
+export const updateMCPServersPermissions = (roleName: string) => `${getRole(roleName)}/mcp-servers`;
+export const updateRemoteAgentsPermissions = (roleName: string) =>
+  `${getRole(roleName)}/remote-agents`;
+
+export const updateMarketplacePermissions = (roleName: string) =>
+  `${getRole(roleName)}/marketplace`;
 export const updateSkillPermissions = (roleName: string) => `${getRole(roleName)}/skills`;
 
 /* Conversation Tags */

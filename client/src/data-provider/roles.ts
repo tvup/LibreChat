@@ -1,16 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  PermissionTypes,
   QueryKeys,
   dataService,
-  agentPermissionsSchema,
-  marketplacePermissionsSchema,
-  mcpServersPermissionsSchema,
-  memoryPermissionsSchema,
-  peoplePickerPermissionsSchema,
   promptPermissionsSchema,
-  remoteAgentsPermissionsSchema,
   skillPermissionsSchema,
+  memoryPermissionsSchema,
+  mcpServersPermissionsSchema,
+  marketplacePermissionsSchema,
+  remoteAgentsPermissionsSchema,
 } from 'librechat-data-provider';
 import type {
   QueryObserverResult,
@@ -44,114 +41,265 @@ export const useListRoles = (
   });
 };
 
-/**
- * Adapter for de tidligere syv per-type-mutations: den nye unified
- * /api/admin/roles/:name/permissions handler merger partial bodies, så
- * vi kan sende `{ permissions: { [type]: updates } }` og kun røre én type.
- */
-type AnyPermVars = { roleName: string; updates: Record<string, boolean> };
-type AnyPermOptions = {
-  onMutate?: (variables: AnyPermVars) => unknown;
-  onSuccess?: (data: t.UpdatePermResponse, variables: AnyPermVars, context: unknown) => unknown;
-  onError?: (error: t.TError | undefined, variables: AnyPermVars, context: unknown) => unknown;
+/** Writes the role the server returned, since a sharing update also moves the people picker lookups
+ *  that the share dialog reads from the same role. */
+const syncRole = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  roleName: string,
+  role: t.UpdatePermResponse,
+) => {
+  queryClient.setQueryData([QueryKeys.roles, roleName], role);
+  queryClient.invalidateQueries([QueryKeys.roles, roleName]);
 };
 
-function usePermissionMutation<TVars extends AnyPermVars>(
-  permissionType: PermissionTypes,
-  schema: { partial: () => { parse: (data: unknown) => unknown } },
-  errorLabel: string,
-  options?: AnyPermOptions,
-): UseMutationResult<t.UpdatePermResponse, t.TError | undefined, TVars, unknown> {
+export const useUpdatePromptPermissionsMutation = (
+  options?: t.UpdatePromptPermOptions,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdatePromptPermVars,
+  unknown
+> => {
   const queryClient = useQueryClient();
   const { onMutate, onSuccess, onError } = options ?? {};
-  return useMutation<t.UpdatePermResponse, t.TError | undefined, TVars, unknown>(
+  return useMutation(
     (variables) => {
-      schema.partial().parse(variables.updates);
-      return dataService.updateRolePermissions({
-        roleName: variables.roleName,
-        permissions: { [permissionType]: variables.updates },
-      });
+      promptPermissionsSchema.partial().parse(variables.updates);
+      return dataService.updatePromptPermissions(variables);
     },
     {
       onSuccess: (data, variables, context) => {
-        queryClient.invalidateQueries([QueryKeys.roles, variables.roleName]);
-        onSuccess?.(data, variables, context);
-      },
-      onError: (error, variables, context) => {
-        if (error != null) {
-          console.error(`Failed to update ${errorLabel} permissions:`, error);
+        syncRole(queryClient, variables.roleName, data);
+        if (onSuccess) {
+          onSuccess(data, variables, context);
         }
-        onError?.(error, variables, context);
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update prompt permissions:', error);
+        }
+        if (onError) {
+          onError(...args);
+        }
       },
       onMutate,
     },
   );
-}
+};
 
-export const useUpdatePromptPermissionsMutation = (options?: t.UpdatePromptPermOptions) =>
-  usePermissionMutation<t.UpdatePromptPermVars>(
-    PermissionTypes.PROMPTS,
-    promptPermissionsSchema,
-    'prompt',
-    options,
+export const useUpdateAgentPermissionsMutation = (
+  options?: t.UpdateAgentPermOptions,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdateAgentPermVars,
+  unknown
+> => {
+  const queryClient = useQueryClient();
+  const { onMutate, onSuccess, onError } = options ?? {};
+  return useMutation(
+    (variables) => {
+      promptPermissionsSchema.partial().parse(variables.updates);
+      return dataService.updateAgentPermissions(variables);
+    },
+    {
+      onSuccess: (data, variables, context) => {
+        syncRole(queryClient, variables.roleName, data);
+        if (onSuccess != null) {
+          onSuccess(data, variables, context);
+        }
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update prompt permissions:', error);
+        }
+        if (onError != null) {
+          onError(...args);
+        }
+      },
+      onMutate,
+    },
   );
+};
 
-export const useUpdateAgentPermissionsMutation = (options?: t.UpdateAgentPermOptions) =>
-  usePermissionMutation<t.UpdateAgentPermVars>(
-    PermissionTypes.AGENTS,
-    agentPermissionsSchema,
-    'agent',
-    options,
+export const useUpdateSkillPermissionsMutation = (
+  options?: t.UpdateSkillPermOptions,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdateSkillPermVars,
+  unknown
+> => {
+  const queryClient = useQueryClient();
+  const { onMutate, onSuccess, onError } = options ?? {};
+  return useMutation(
+    (variables) => {
+      skillPermissionsSchema.partial().parse(variables.updates);
+      return dataService.updateSkillPermissions(variables);
+    },
+    {
+      onSuccess: (data, variables, context) => {
+        syncRole(queryClient, variables.roleName, data);
+        if (onSuccess) {
+          onSuccess(data, variables, context);
+        }
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update skill permissions:', error);
+        }
+        if (onError) {
+          onError(...args);
+        }
+      },
+      onMutate,
+    },
   );
+};
 
-export const useUpdateMemoryPermissionsMutation = (options?: t.UpdateMemoryPermOptions) =>
-  usePermissionMutation<t.UpdateMemoryPermVars>(
-    PermissionTypes.MEMORIES,
-    memoryPermissionsSchema,
-    'memory',
-    options,
+export const useUpdateMemoryPermissionsMutation = (
+  options?: t.UpdateMemoryPermOptions,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdateMemoryPermVars,
+  unknown
+> => {
+  const queryClient = useQueryClient();
+  const { onMutate, onSuccess, onError } = options ?? {};
+  return useMutation(
+    (variables) => {
+      memoryPermissionsSchema.partial().parse(variables.updates);
+      return dataService.updateMemoryPermissions(variables);
+    },
+    {
+      onSuccess: (data, variables, context) => {
+        queryClient.invalidateQueries([QueryKeys.roles, variables.roleName]);
+        if (onSuccess) {
+          onSuccess(data, variables, context);
+        }
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update memory permissions:', error);
+        }
+        if (onError) {
+          onError(...args);
+        }
+      },
+      onMutate,
+    },
   );
+};
 
-export const useUpdateSkillPermissionsMutation = (options?: t.UpdateSkillPermOptions) =>
-  usePermissionMutation<t.UpdateSkillPermVars>(
-    PermissionTypes.SKILLS,
-    skillPermissionsSchema,
-    'skill',
-    options,
+export const useUpdateMCPServersPermissionsMutation = (
+  options?: t.UpdateMCPServersPermOptions,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdateMCPServersPermVars,
+  unknown
+> => {
+  const queryClient = useQueryClient();
+  const { onMutate, onSuccess, onError } = options ?? {};
+  return useMutation(
+    (variables) => {
+      mcpServersPermissionsSchema.partial().parse(variables.updates);
+      return dataService.updateMCPServersPermissions(variables);
+    },
+    {
+      onSuccess: (data, variables, context) => {
+        syncRole(queryClient, variables.roleName, data);
+        if (onSuccess) {
+          onSuccess(data, variables, context);
+        }
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update MCP servers permissions:', error);
+        }
+        if (onError) {
+          onError(...args);
+        }
+      },
+      onMutate,
+    },
   );
+};
 
-export const useUpdatePeoplePickerPermissionsMutation = (
-  options?: t.UpdatePeoplePickerPermOptions,
-) =>
-  usePermissionMutation<t.UpdatePeoplePickerPermVars>(
-    PermissionTypes.PEOPLE_PICKER,
-    peoplePickerPermissionsSchema,
-    'people picker',
-    options,
+export const useUpdateMarketplacePermissionsMutation = (
+  options?: t.UpdateMarketplacePermOptions,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdateMarketplacePermVars,
+  unknown
+> => {
+  const queryClient = useQueryClient();
+  const { onMutate, onSuccess, onError } = options ?? {};
+  return useMutation(
+    (variables) => {
+      marketplacePermissionsSchema.partial().parse(variables.updates);
+      return dataService.updateMarketplacePermissions(variables);
+    },
+    {
+      onSuccess: (data, variables, context) => {
+        queryClient.invalidateQueries([QueryKeys.roles, variables.roleName]);
+        if (onSuccess) {
+          onSuccess(data, variables, context);
+        }
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update marketplace permissions:', error);
+        }
+        if (onError) {
+          onError(...args);
+        }
+      },
+      onMutate,
+    },
   );
-
-export const useUpdateMCPServersPermissionsMutation = (options?: t.UpdateMCPServersPermOptions) =>
-  usePermissionMutation<t.UpdateMCPServersPermVars>(
-    PermissionTypes.MCP_SERVERS,
-    mcpServersPermissionsSchema,
-    'MCP servers',
-    options,
-  );
-
-export const useUpdateMarketplacePermissionsMutation = (options?: t.UpdateMarketplacePermOptions) =>
-  usePermissionMutation<t.UpdateMarketplacePermVars>(
-    PermissionTypes.MARKETPLACE,
-    marketplacePermissionsSchema,
-    'marketplace',
-    options,
-  );
+};
 
 export const useUpdateRemoteAgentsPermissionsMutation = (
   options?: t.UpdateRemoteAgentsPermOptions,
-) =>
-  usePermissionMutation<t.UpdateRemoteAgentsPermVars>(
-    PermissionTypes.REMOTE_AGENTS,
-    remoteAgentsPermissionsSchema,
-    'remote agents',
-    options,
+): UseMutationResult<
+  t.UpdatePermResponse,
+  t.TError | undefined,
+  t.UpdateRemoteAgentsPermVars,
+  unknown
+> => {
+  const queryClient = useQueryClient();
+  const { onMutate, onSuccess, onError } = options ?? {};
+  return useMutation(
+    (variables) => {
+      remoteAgentsPermissionsSchema.partial().parse(variables.updates);
+      return dataService.updateRemoteAgentsPermissions(variables);
+    },
+    {
+      onSuccess: (data, variables, context) => {
+        syncRole(queryClient, variables.roleName, data);
+        if (onSuccess) {
+          onSuccess(data, variables, context);
+        }
+      },
+      onError: (...args) => {
+        const error = args[0];
+        if (error != null) {
+          console.error('Failed to update remote agents permissions:', error);
+        }
+        if (onError) {
+          onError(...args);
+        }
+      },
+      onMutate,
+    },
   );
+};

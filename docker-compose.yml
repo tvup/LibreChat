@@ -67,7 +67,6 @@ services:
       - ./api/app/clients/tools/structured/FluxAPI.js:/app/api/app/clients/tools/structured/FluxAPI.js
       - ./api/server/controllers/agents/callbacks.js:/app/api/server/controllers/agents/callbacks.js
       - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
-      - ./api/server/routes/roles.js:/app/api/server/routes/roles.js
       - ./api/server/routes/files/index.js:/app/api/server/routes/files/index.js
       - ./api/server/routes/files/from-url.js:/app/api/server/routes/files/from-url.js
       - ./api/app/clients/tools/index.js:/app/api/app/clients/tools/index.js
