@@ -1,11 +1,11 @@
 # Forskelle mellem tvup/master og LibreChat-AI/LibreChat:main
 
-Analyseret 2026-12-18.
+Analyseret 2026-12-19.
 
 - **Upstream:** `LibreChat-AI/LibreChat:main` = `b3701195f6` (2026-12-15). Samme commit som `upstream/main`; remoten `danny-avila/LibreChat` er det samme repo.
 - **Fork:** `tvup/master`, den commit der indeholder denne version af filen.
-- **Status:** 98 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
-- **Nettodiff:** 129 filer, +8.484 / −57 linjer. 69 filer er nye, 60 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
+- **Status:** 100 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
+- **Nettodiff:** 124 filer, +8.037 / −46 linjer. 66 filer er nye, 58 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
 - **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: syv ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
 
 Historikken er rodet, fordi meget er tilføjet og senere fjernet igen (admin-GUI, "Quote selection", StreamAudio-ændringer og andet). Analysen bygger derfor på den samlede forskel mellem de to grene, ikke på de enkelte commits.
@@ -23,8 +23,7 @@ git diff --stat upstream/main HEAD
 | Område | Hvad | Hvor |
 |---|---|---|
 | **Device Flow (RFC 8628)** | Login for CLI-klienter: `/oauth/device/code`, `/oauth/token`, `/oauth/refresh`, godkendelsessiden `/device`, en liste over enheder i Indstillinger og `deviceAuth` i yaml-konfigurationen. Det er den største og bedst testede del. | `packages/api/src/device/*`, `packages/data-schemas/src/methods/deviceAuth.ts`, `client/src/components/Device`, `api/server/middleware/requireJwtAuth.js`, `packages/api/src/middleware/remoteAgentAuth.ts` |
-| **Admin-backend** | Endpoints under `/api/admin/` til dashboard, bannere, samtaler, filer, sessioner, logs, endpoints, MCP (inkl. reinitialize), transaktioner, social mappings, modeller, ban-status/violations og impersonation. Alle at læse for roller med `ACCESS_ADMIN`; at ændre noget kræver rollen ADMIN. Routerne samles i `api/server/routes/admin/fork.js`, der mountes efter upstreams admin-routes. | `api/server/routes/admin/*`, `packages/api/src/admin/*` |
-| **OpenAI-modelstyring** | Siden `/admin/openai-models` og et filter på modelkataloget, så admin kan skjule modeller | `client/src/components/Admin/OpenAIModelsPage.tsx`, `packages/api/src/admin/modelOverrideService.ts`, en `filterModels`-hook i `createModelsService` |
+| **Admin-backend** | Endpoints under `/api/admin/` til dashboard, bannere, samtaler, filer, sessioner, logs, endpoints, MCP (inkl. reinitialize), transaktioner, social mappings, ban-status/violations og impersonation. Alle at læse for roller med `ACCESS_ADMIN`; at ændre noget kræver rollen ADMIN. Routerne samles i `api/server/routes/admin/fork.js`, der mountes efter upstreams admin-routes. | `api/server/routes/admin/*`, `packages/api/src/admin/*` |
 | **Konti** | Foretrukket navn, liste over tilknyttede konti, admin-styret kobling fra e-mail til konto, og automatisk sammenkobling af konti via verificeret e-mail (`linkVerifiedAccounts: true`) | `api/strategies/socialLogin.js`, `packages/api/src/auth/social.ts`, `api/server/routes/user.js` |
 | **TTS** | Cache af oplæsninger på disk (`data/tts-cache`, `speech.tts.cacheMaxAgeDays`) | `api/server/services/Files/Audio/TTSService.js` |
 | **Værktøjer** | AtlasCloud-billedgenerering, FluxAPI-rettelser (stopper når et billede afvises af moderation), `/api/files/from-url` til kald fra andre tjenester, og en egen code interpreter (`code-shim/`) | `api/app/clients/tools/structured/*`, `api/server/routes/files/from-url.js` |

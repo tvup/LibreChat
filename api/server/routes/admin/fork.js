@@ -55,6 +55,5 @@ router.use('/endpoints', require('./endpoints'));
 router.use('/mcp', require('./mcp'));
 router.use('/transactions', require('./transactions'));
 router.use('/social-mappings', require('./socialMappings'));
-router.use('/models', require('./models'));
 
 module.exports = router;

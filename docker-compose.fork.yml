@@ -30,7 +30,6 @@ services:
       - ./api/server/middleware/uaParser.js:/app/api/server/middleware/uaParser.js
       - ./api/server/middleware/requireJwtAuth.js:/app/api/server/middleware/requireJwtAuth.js
       - ./api/server/middleware/limiters/deviceAuthLimiter.js:/app/api/server/middleware/limiters/deviceAuthLimiter.js
-      - ./api/server/controllers/ModelController.js:/app/api/server/controllers/ModelController.js
       - ./api/server/controllers/agents/openai.js:/app/api/server/controllers/agents/openai.js
       - ./api/server/controllers/agents/callbacks.js:/app/api/server/controllers/agents/callbacks.js
       - ./api/server/services/DeviceAuth.js:/app/api/server/services/DeviceAuth.js

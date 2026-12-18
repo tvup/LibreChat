@@ -46,7 +46,6 @@ export * as adminLogService from './logService';
 export * as adminEndpointService from './endpointService';
 export * as adminMcpService from './mcpService';
 export * as adminTransactionService from './transactionService';
-export * as adminModelOverrideService from './modelOverrideService';
 export * as adminSocialMappingService from './socialMappingService';
 export type { AdminDeadLetterDeps } from './dead';
 export type { AdminConnectionDeps } from './connections';
