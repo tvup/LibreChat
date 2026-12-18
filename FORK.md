@@ -36,12 +36,11 @@ git diff --stat upstream/main HEAD
 Her opstår merge-konflikterne ved hver opgradering.
 
 1. **Admin-routes samlet i én router** (`api/server/routes/admin/index.js`). Upstreams 10+ separate `app.use('/api/admin/...')` er erstattet af `routes.admin` i både `api/server/index.js` og `api/server/experimental.js`. Hver gang upstream tilføjer en admin-route, skal den også ind i vores router.
-2. **`EndpointController`** skjuler endpoints der ikke har nogen modeller (agents undtaget). Upstream viser dem.
-3. **`MCPManager`** sender `__caller_user_id` med i argumenterne til **alle** MCP-tool-kald.
-4. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
-5. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
-6. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
-7. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~34 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
+2. **`MCPManager`** sender `__caller_user_id` med i argumenterne til **alle** MCP-tool-kald.
+3. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
+4. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
+5. **FluxAPI-schemaet** (`packages/api/src/tools/registry/definitions.ts`): tal- og boolean-felter er lavet om til `string`.
+6. **`docker-compose.yml`**: upstreams `admin-panel`-service er fjernet. I stedet er der ~33 bind mounts af enkeltfiler og `dist`-mapper, et eksternt netværk `ai-network`, `CONFIG_BYPASS_VALIDATION=true` og en hardkodet sti til `/home/tvup/Projects/atlascloud-mcp`.
 
 ## Ting værd at kigge på
 
