@@ -4,7 +4,7 @@ Analyseret 2026-12-18.
 
 - **Upstream:** `LibreChat-AI/LibreChat:main` = `b3701195f6` (2026-12-15). Samme commit som `upstream/main`; remoten `danny-avila/LibreChat` er det samme repo.
 - **Fork:** `tvup/master`, den commit der indeholder denne version af filen.
-- **Status:** 97 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
+- **Status:** 98 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
 - **Nettodiff:** 129 filer, +8.484 / −57 linjer. 69 filer er nye, 60 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
 - **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: syv ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
 
