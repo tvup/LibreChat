@@ -260,11 +260,7 @@ export function createSessionMethods(mongoose: typeof import('mongoose')): {
         query._id = { $ne: options.currentSessionId };
       }
 
-      /** Device-flow sessions (CLI clients) are sessions too: a ban or "sign out everywhere" ends them. */
-      const [result] = await Promise.all([
-        Session.deleteMany(query),
-        mongoose.models.DeviceSession?.deleteMany({ userId: userIdString }),
-      ]);
+      const result = await Session.deleteMany(query);
 
       if (result.deletedCount && result.deletedCount > 0) {
         logger.debug(

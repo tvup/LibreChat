@@ -363,16 +363,4 @@ describe('device authorization grant', () => {
     expect(start.status).toBe(404);
     expect(start.body).toEqual({ error: 'device_authorization_disabled' });
   });
-
-  it('signs devices out with the rest of the user sessions', async () => {
-    const app = buildApp();
-    const userId = await createUser();
-    const tokens = await signIn(app, userId);
-    await methods.deleteAllUserSessions({ userId });
-    const after = await request(app)
-      .get('/api/me')
-      .set('Authorization', `Bearer ${tokens.access_token}`);
-    expect(after.status).toBe(401);
-    expect(await mongoose.models.DeviceSession.countDocuments({})).toBe(0);
-  });
 });
