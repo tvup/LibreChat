@@ -37,7 +37,7 @@ git diff --stat upstream/main HEAD
 Her opstår merge-konflikterne ved hver opgradering.
 
 1. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
-2. **`uaParser`**: `NON_BROWSER_VIOLATION_SCORE=0` slår tjekket af user-agent fra.
+2. **`uaParser`** lader en klient, der er logget ind med Device Flow (lc), komme forbi browsertjekket. Alle andre klienter bliver tjekket som hos upstream. lc's `create_image` henter billedet via `/api/files/download`, som ligger efter tjekket.
 
 ## Ting værd at kigge på
 
@@ -51,7 +51,6 @@ Her opstår merge-konflikterne ved hver opgradering.
 Disse er små, generelle og ville gøre forken mindre:
 
 - rettelsen i `checkBan`
-- at score `0` slår `uaParser` fra
 - `model` og `context_length` i `/v1/models`
 - titler på samtaler i Responses API
 - `force` i `reinspectServer`
