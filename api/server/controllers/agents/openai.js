@@ -1290,6 +1290,8 @@ const ListModelsController = async (req, res) => {
       name: agent.name,
       description: agent.description,
       provider: agent.provider,
+      context_length: agent.model_parameters?.maxContextTokens,
+      model: agent.model,
     }));
 
     res.json({
