@@ -18,7 +18,9 @@ const {
   createTermsRouteGate,
   createTermsAcceptanceGate,
   isTwoFactorEnrollmentRequired,
+  isDeviceAccessRequest,
 } = require('@librechat/api');
+const { deviceBearerAuth } = require('~/server/services/DeviceAuth');
 const { getAppConfig } = require('~/server/services/Config');
 const { getUserById } = require('~/models');
 const checkBan = require('./checkBan');
@@ -93,6 +95,24 @@ const requireTermsAcceptance = createTermsAcceptanceGate({ getAppConfig }, { env
 /** For a GET route that starts a flow, which the gate above lets through as a read. */
 const requireTermsAcceptanceOnRead = createTermsRouteGate({ getAppConfig });
 
+/** The gates every authenticated `requireJwtAuth` request passes once `req.user` is set. */
+const continueAuthenticated = (req, res, next, deferBan) =>
+  requiredTwoFactorGate(req, res, next, () => {
+    tenantContextMiddleware(req, res, (tenantErr) => {
+      if (tenantErr) {
+        return next(tenantErr);
+      }
+      continueAfterAccountCheck(
+        req,
+        res,
+        next,
+        checkBan,
+        afterTermsGate(requireJwtTermsAcceptance, refreshCloudFrontCookies),
+        deferBan,
+      );
+    });
+  });
+
 /**
  * Custom Middleware to handle JWT authentication, with support for OpenID token reuse.
  * Switches between JWT and OpenID authentication based on cookies and environment settings.
@@ -102,6 +122,11 @@ const requireTermsAcceptanceOnRead = createTermsRouteGate({ getAppConfig });
  * for downstream Mongoose tenant isolation and structured logging.
  */
 const requireJwtAuth = (req, res, next, { deferBan = false } = {}) => {
+  if (isDeviceAccessRequest(req)) {
+    return deviceBearerAuth(req, res, (err) =>
+      err ? next(err) : continueAuthenticated(req, res, next, deferBan),
+    );
+  }
   const {
     tokenProvider,
     tokenSource,
@@ -213,21 +238,7 @@ const requireJwtAuth = (req, res, next, { deferBan = false } = {}) => {
       req.user = user;
       req.authStrategy = strategy;
       logFallbackSuccess(strategy);
-      return requiredTwoFactorGate(req, res, next, () => {
-        tenantContextMiddleware(req, res, (tenantErr) => {
-          if (tenantErr) {
-            return next(tenantErr);
-          }
-          continueAfterAccountCheck(
-            req,
-            res,
-            next,
-            checkBan,
-            afterTermsGate(requireJwtTermsAcceptance, refreshCloudFrontCookies),
-            deferBan,
-          );
-        });
-      });
+      return continueAuthenticated(req, res, next, deferBan);
     })(req, res, next);
   };
 

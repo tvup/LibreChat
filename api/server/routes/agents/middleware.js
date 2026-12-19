@@ -10,6 +10,7 @@ const {
   createCheckRemoteAgentAccess,
 } = require('@librechat/api');
 const { getEffectivePermissions } = require('~/server/services/PermissionService');
+const { remoteDeviceBearerAuth } = require('~/server/services/DeviceAuth');
 const { getAppConfig } = require('~/server/services/Config');
 const db = require('~/models');
 
@@ -30,6 +31,7 @@ const requireRemoteAgentAuth = createRemoteAgentAuth({
   isPrincipalActive: db.isAgentTriggerPrincipalActive,
   getAppConfig,
   recordAuditEntry: db.recordAuditEntry,
+  deviceBearerAuth: remoteDeviceBearerAuth,
 });
 
 /** Takes personal agent API keys only: without `authorizeBinding`, the key of a channel is refused. */

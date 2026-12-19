@@ -163,6 +163,7 @@ function buildPostLoginPayload(appConfig) {
     allowEmailChange: resolveEmailChangeSettings(appConfig?.emailChange).enabled,
     maxPasskeysPerUser: resolveMaxPasskeysPerUser(appConfig?.passkeys),
     backgroundSignIn: resolveBackgroundSignInOffer(appConfig),
+    deviceAuthEnabled: appConfig?.deviceAuth?.enabled === true,
   };
 
   return payload;

@@ -23,6 +23,7 @@ export * from './auth';
 export * from './auth/background';
 /* API Keys */
 export * from './apiKeys';
+export * from './device';
 /* MCP */
 export * from './mcp/mcpConfig';
 export * from './mcp/capabilities';

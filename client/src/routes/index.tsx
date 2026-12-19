@@ -19,6 +19,7 @@ import StartupLayout from './Layouts/Startup';
 import { codeSetupRoute } from './CodeSetup';
 import LoginLayout from './Layouts/Login';
 import dashboardRoutes from './Dashboard';
+import Device from '~/components/Device';
 import WithRum from '~/lib/rum/WithRum';
 import ShareEntry from './ShareEntry';
 import ChatRoute from './ChatRoute';
@@ -251,6 +252,10 @@ export const router = createBrowserRouter(
                 importWithRecovery(() => import('./BackgroundSignInRoute')).then((m) => ({
                   Component: m.default,
                 })),
+            },
+            {
+              path: 'device',
+              element: <Device />,
             },
             {
               path: '/',

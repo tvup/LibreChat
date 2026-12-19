@@ -295,6 +295,9 @@ export {
   createMCPAuthorityDatabaseSourceRevision,
   digestMCPAuthorityValue,
   defaultAgentCategories,
+  normalizeUserCode,
+  DEVICE_ACCESS_TOKEN_PREFIX,
+  DEVICE_REFRESH_TOKEN_PREFIX,
 } from './methods';
 export { FAVORITE_ITEM_TYPES } from './types/favorite';
 export {

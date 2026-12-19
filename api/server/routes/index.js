@@ -42,6 +42,8 @@ const config = require('./config');
 const agents = require('./agents');
 const channels = require('./channels');
 const roles = require('./roles');
+const oauthDevice = require('./oauthDevice');
+const device = require('./device');
 const oauth = require('./oauth');
 const files = require('./files');
 const share = require('./share');
@@ -79,6 +81,8 @@ module.exports = {
   tags,
   roles,
   oauth,
+  oauthDevice,
+  device,
   files,
   share,
   banner,

@@ -112,6 +112,13 @@ import {
 import { createAgentCategoryMethods, type AgentCategoryMethods } from './agentCategory';
 /* Agent API Keys */
 import { createAgentApiKeyMethods, type AgentApiKeyMethods } from './agentApiKey';
+/* Device Authorization (RFC 8628) */
+import { createDeviceAuthMethods, type DeviceAuthMethods } from './deviceAuth';
+export {
+  normalizeUserCode,
+  DEVICE_ACCESS_TOKEN_PREFIX,
+  DEVICE_REFRESH_TOKEN_PREFIX,
+} from './deviceAuth';
 import { createAgentChannelMethods, type AgentChannelMethods } from './channel';
 export { createChannelIdentityStorage } from './channelIdentity';
 export type { ChannelIdentityStorage, WorkspaceIdentityLookup } from './channelIdentity';
@@ -434,6 +441,7 @@ export type AllMethods = {
   ToolFavoriteMethods &
   AgentCategoryMethods &
   AgentApiKeyMethods &
+  DeviceAuthMethods &
   AgentChannelMethods &
   MCPServerMethods &
   CodeEnvironmentMethods &
@@ -734,6 +742,7 @@ export function createMethods(
     ...(deps.toolFavorites ?? createToolFavoriteMethods(mongoose)),
     ...createAgentCategoryMethods(mongoose),
     ...createAgentApiKeyMethods(mongoose),
+    ...createDeviceAuthMethods(mongoose),
     ...createAgentChannelMethods(mongoose, deps.getChannelStorageConfig),
     ...createMCPServerMethods(mongoose, {
       getSoleOwnedResourceIds: aclEntryMethods.getSoleOwnedResourceIds,
@@ -889,6 +898,7 @@ export type {
   ToolFavoriteMethods,
   AgentCategoryMethods,
   AgentApiKeyMethods,
+  DeviceAuthMethods,
   AgentChannelMethods,
   MCPServerMethods,
   CodeEnvironmentMethods,

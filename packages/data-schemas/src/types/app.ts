@@ -75,6 +75,8 @@ export interface AppConfig {
   githubCompare?: TCustomConfig['githubCompare'];
   /** How a selected image area reaches the image tool; unset means `auto` */
   imageEdit?: TCustomConfig['imageEdit'];
+  /** Device authorization grant for CLI clients; absent or disabled keeps the endpoints off */
+  deviceAuth?: TCustomConfig['deviceAuth'];
   /** Outbound call budgets; unset keys fall back to the server defaults */
   timeouts?: TCustomConfig['timeouts'];
   /** Violation log retention; unset keeps the server default */
