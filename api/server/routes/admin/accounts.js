@@ -327,7 +327,9 @@ router.put('/:userId', requireAdmin, async (req, res) => {
   }
 });
 
-router.delete('/:userId', requireAdmin, async (req, res) => {
+/** Deletes the account alone and leaves what the user owns. DELETE /:id, upstream's handler in
+ *  ./users, deletes the account with its conversations, files and agents. */
+router.delete('/:userId/account', requireAdmin, async (req, res) => {
   try {
     const result = await adminUserService.adminDeleteUser(req.params.userId);
     res.status(200).json(result);

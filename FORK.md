@@ -4,8 +4,8 @@ Analyseret 2026-12-19.
 
 - **Upstream:** `LibreChat-AI/LibreChat:main` = `b3701195f6` (2026-12-15). Samme commit som `upstream/main`; remoten `danny-avila/LibreChat` er det samme repo.
 - **Fork:** `tvup/master`, den commit der indeholder denne version af filen.
-- **Status:** 106 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
-- **Nettodiff:** 116 filer, +7.977 / −24 linjer. 64 filer er nye, 52 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
+- **Status:** 110 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
+- **Nettodiff:** 117 filer, +7.982 / −26 linjer. 64 filer er nye, 53 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
 - **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: ni ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
 
 Historikken er rodet, fordi meget er tilføjet og senere fjernet igen (admin-GUI, "Quote selection", StreamAudio-ændringer og andet). Analysen bygger derfor på den samlede forskel mellem de to grene, ikke på de enkelte commits.
@@ -38,6 +38,7 @@ Her opstår merge-konflikterne ved hver opgradering.
 
 1. **`checkBan`** gemmer kun ban for den nøgle der faktisk er bannet, så et bruger-ban ikke smitter af på en delt IP. Det er en reel fejlrettelse.
 2. **`uaParser`** lader en klient, der er logget ind med Device Flow (lc), komme forbi browsertjekket. Alle andre klienter bliver tjekket som hos upstream. lc's `create_image` henter billedet via `/api/files/download`, som ligger efter tjekket.
+3. **`routes/admin/users.js`** slår upstreams eget `DELETE /api/admin/users/:id` til (to udkommenterede linjer). Det sletter en bruger med alt, hvad brugeren ejer, og kræver `manage:users`. Forkens sletning af kun kontoen ligger på `DELETE /api/admin/users/:id/account`.
 
 ## Ting værd at kigge på
 
