@@ -529,6 +529,8 @@ const startServer = async () => {
     console.warn('Response compression has been disabled via DISABLE_COMPRESSION.');
   }
 
+  /** Fork: the chat shows a bar while an admin impersonates someone in it. */
+  app.use(require('./routes/admin/impersonate').banner);
   app.get('/index.html', sendIndexHtml);
   app.use(staticCache(appConfig.paths.dist));
   app.use(staticCache(appConfig.paths.fonts));
@@ -579,6 +581,7 @@ const startServer = async () => {
   app.use('/api/admin/users', routes.adminUsers);
   app.use('/api/admin/audit-log', routes.adminAuditLog);
   app.use('/api/admin/events', routes.adminEvents);
+  app.use('/api/admin', routes.adminFork);
   app.use('/api/actions', routes.actions);
   app.use('/api/keys', routes.keys);
   app.use('/api/api-keys', routes.apiKeys);

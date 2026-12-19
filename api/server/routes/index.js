@@ -12,6 +12,7 @@ const adminSkills = require('./admin/skills');
 const adminUsers = require('./admin/users');
 const adminAuditLog = require('./admin/audit');
 const adminEvents = require('./admin/events');
+const adminFork = require('./admin/fork');
 const endpoints = require('./endpoints');
 const staticRoute = require('./static');
 const messages = require('./messages');
@@ -68,6 +69,7 @@ module.exports = {
   adminUsers,
   adminAuditLog,
   adminEvents,
+  adminFork,
   keys,
   apiKeys,
   user,

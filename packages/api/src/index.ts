@@ -158,6 +158,8 @@ export * from './shared-links/session';
 export * from './stream';
 /* Diagnostics */
 export { memoryDiagnostics } from './utils/memory';
+/* Admin */
+export * from './admin';
 /* RUM */
 export * from './rum/proxy';
 export * from './rum/policy';

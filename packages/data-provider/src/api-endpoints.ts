@@ -604,6 +604,8 @@ export const getCategories = () => `${BASE_URL}/api/categories`;
 
 export const getAllPromptGroups = () => `${prompts()}/all`;
 
+/* Capabilities (upstream /api/admin/grants/effective) */
+export const adminGrantsEffective = () => `${BASE_URL}/api/admin/grants/effective`;
 /* Scheduled chats */
 export const schedules = () => `${BASE_URL}/api/schedules`;
 export const schedule = (id: string) => `${schedules()}/${encodeURIComponent(id)}`;

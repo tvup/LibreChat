@@ -1069,11 +1069,15 @@ export class MCPServersRegistry {
    * failed. A stub that a registry re-initialization replaced while it was inspected resolves
    * through an inspection of the newer stub. A server that is still unreachable rejects with
    * `MCPInspectionFailedError`; an allowlist rejection is rethrown as is.
+   *
+   * With `force: true` a healthy server is re-inspected as well; the admin reinitialize endpoint
+   * uses this to refresh tool and capability metadata.
    */
   public async reinspectServer(
     serverName: string,
     storageLocation: 'CACHE' | 'DB',
     userId?: string,
+    force = false,
   ): Promise<t.AddServerResult> {
     const target: ReinspectionTarget = {
       configRepo: this.getConfigRepository(storageLocation),
@@ -1083,7 +1087,7 @@ export class MCPServersRegistry {
     };
     const { allowedDomains, allowedAddresses } = await this.resolveAllowlists({ userId });
     const entry = await this.getReinspectionEntry(target);
-    if (!entry.inspectionFailed) {
+    if (!entry.inspectionFailed && !force) {
       return { serverName, config: entry };
     }
     return this.joinReinspection(target, { allowedDomains, allowedAddresses }, entry);

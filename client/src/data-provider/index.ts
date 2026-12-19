@@ -1,5 +1,6 @@
 export * from './Auth';
 export * from './Agents';
+export * from './capabilities';
 export * from './Responses';
 export * from './Endpoints';
 export * from './Skills';

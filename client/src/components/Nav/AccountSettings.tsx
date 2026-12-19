@@ -14,16 +14,17 @@ import {
   LogOut,
   Scale,
   ShieldCheck,
+  ShieldEllipsis,
   Plug,
 } from 'lucide-react';
 import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/ArchivedChatsModal';
 import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
+import { useGetStartupConfig, useHasCapability } from '~/data-provider';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import SidebarIcon from '~/components/UnifiedSidebar/icons/Icon';
 import HighlightedName from '~/components/ui/HighlightedName';
 import { useEventSetupAccess } from '~/data-provider/Events';
 import { ACTIVITY_PATH } from '~/components/Workspace/paths';
-import { useGetStartupConfig } from '~/data-provider';
 import { useAuthContext } from '~/hooks/AuthContext';
 import { openInNewTab, policyUrls } from '~/utils';
 import { settingsOpenAtom } from './Settings';
@@ -108,10 +109,14 @@ function HelpSubmenu({
   );
 }
 
+const ACCESS_ADMIN = 'access:admin';
+
 function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
   const localize = useLocalize();
   const { user, logout } = useAuthContext();
+  const canAccessAdmin = useHasCapability(ACCESS_ADMIN);
   const { data: startupConfig } = useGetStartupConfig();
+  const adminPanelURL = startupConfig?.adminPanelURL;
   const { privacyPolicyUrl, termsOfServiceUrl } = policyUrls(startupConfig);
   const setShowSettings = useSetAtom(settingsOpenAtom);
   const setShowFiles = useSetAtom(showFilesDialogAtom);
@@ -255,6 +260,17 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
           <GearIcon className="icon-md" aria-hidden="true" />
           {localize('com_nav_settings')}
         </Menu.MenuItem>
+        {canAccessAdmin && adminPanelURL && (
+          <Menu.MenuItem
+            onClick={() => {
+              window.location.href = adminPanelURL;
+            }}
+            className="select-item text-sm"
+          >
+            <ShieldEllipsis className="icon-md" aria-hidden="true" />
+            {localize('com_admin_panel')}
+          </Menu.MenuItem>
+        )}
         <Menu.MenuSeparator className="bg-surface-hover -mx-1 my-1 h-px border-0" />
         <Menu.MenuItem onClick={() => logout()} className="select-item text-sm">
           <LogOut className="icon-md" aria-hidden="true" />
