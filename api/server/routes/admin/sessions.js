@@ -7,8 +7,21 @@ router.get('/', async (req, res) => {
   try {
     const sessions = await adminSessionService.getActiveSessions();
     res.status(200).json(sessions);
-  } catch (error) {
+  } catch {
     res.status(500).json({ message: 'Error fetching active sessions' });
+  }
+});
+
+/** One user's sessions, unfolded on the sessions page. */
+router.get('/:userId', async (req, res) => {
+  try {
+    const sessions = await adminSessionService.getUserSessions(req.params.userId);
+    if (!sessions) {
+      return res.status(400).json({ message: 'Invalid user id' });
+    }
+    res.status(200).json(sessions);
+  } catch {
+    res.status(500).json({ message: 'Error fetching sessions' });
   }
 });
 

@@ -5,7 +5,7 @@ Analyseret 2026-12-19.
 - **Upstream:** `LibreChat-AI/LibreChat:main` = `b3701195f6` (2026-12-15). Samme commit som `upstream/main`; remoten `danny-avila/LibreChat` er det samme repo.
 - **Fork:** `tvup/master`, den commit der indeholder denne version af filen.
 - **Status:** 106 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
-- **Nettodiff:** 116 filer, +7.833 / −24 linjer. 64 filer er nye, 52 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
+- **Nettodiff:** 116 filer, +7.977 / −24 linjer. 64 filer er nye, 52 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
 - **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: ni ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
 
 Historikken er rodet, fordi meget er tilføjet og senere fjernet igen (admin-GUI, "Quote selection", StreamAudio-ændringer og andet). Analysen bygger derfor på den samlede forskel mellem de to grene, ikke på de enkelte commits.
@@ -43,7 +43,7 @@ Her opstår merge-konflikterne ved hver opgradering.
 
 - **`linkVerifiedAccounts: true`** går bevidst imod upstream. Upstream afviser login når e-mailen tilhører en konto hos en anden udbyder, og har en åben branch netop om det sikkerhedsproblem (Google/Microsoft med samme e-mail). Vores version stoler på udbyderens `email_verified`. Det er fint for Google, men værd at overveje for OpenID/Microsoft.
 - **Bind mounts:** vi kører upstreams `librechat-dev:latest`-image med vores egne filer lagt ovenpå. Hvis imaget og vores checkout ikke kommer fra samme upstream-commit, kører de mountede filer mod en anden version af resten af koden. Hver ny fil, vi ændrer, skal også tilføjes som mount i `docker-compose.fork.yml`.
-- **Adgang til samtaler og logs:** alle roller med `ACCESS_ADMIN` kan læse `/api/admin/conversations` og `/api/admin/logs`, altså alle brugeres samtaler. Det er en bevidst beslutning, men en privatlivsmæssig konsekvens man skal være opmærksom på.
+- **Adgang til samtaler og logs:** kun ADMIN-rollen kan læse `/api/admin/conversations` (undtagen `/stats`), `/api/admin/logs` og indholdet af andres filer (`/api/admin/files/:id/content`). Andre roller med `ACCESS_ADMIN`, som `JUNIOR_ADMIN`, ser tal, fillister og sessioner, men ikke hvad brugerne har skrevet.
 - **Småting:** `impersonate.js` laver Mongoose-opslag direkte i `/api`.
 
 ## Kandidater til at sende upstream
