@@ -117,6 +117,8 @@ type SocialLoginDeps = {
       lookup: SocialUserLookup;
     },
   ) => Promise<UserRecord>;
+  /** Resolves an admin-configured mapping from a provider email to an existing account. */
+  findMappedUser?: (email: string, provider: string) => Promise<UserRecord | null>;
 };
 
 function socialLoginError(message: string = ErrorTypes.AUTH_FAILED, provider?: string): Error {
@@ -128,13 +130,21 @@ function socialLoginError(message: string = ErrorTypes.AUTH_FAILED, provider?: s
 
 /** Authenticate a provider profile and conditionally bind or provision the admitted account. */
 export async function authenticateSocialUser(
-  { findUser, updateUser, getAppConfig, handleExistingUser, createSocialUser }: SocialLoginDeps,
+  {
+    findUser,
+    updateUser,
+    getAppConfig,
+    handleExistingUser,
+    createSocialUser,
+    findMappedUser,
+  }: SocialLoginDeps,
   provider: string,
   { email, id, avatarUrl, username, name, emailVerified }: SocialProfile,
   {
     existingUsersOnly,
     allowRegistration,
-  }: { existingUsersOnly?: boolean; allowRegistration: boolean },
+    linkVerifiedAccounts,
+  }: { existingUsersOnly?: boolean; allowRegistration: boolean; linkVerifiedAccounts?: boolean },
 ): Promise<UserRecord | null> {
   const base = await resolvePreAuthAppConfig(getAppConfig);
   if (emailVerified === true && !isEmailDomainAllowed(email, base?.registration?.allowedDomains)) {
@@ -143,6 +153,25 @@ export async function authenticateSocialUser(
 
   const lookup = { findUser, provider, providerId: id, email, emailVerified };
   const result = await resolveSocialUser(lookup, true);
+  const mapped =
+    !result.user && email && findMappedUser ? await findMappedUser(email, provider) : null;
+  if (mapped) {
+    const config = await resolveAppConfigForUser(getAppConfig, mapped);
+    if (!isEmailDomainAllowed(mapped.email, config?.registration?.allowedDomains)) {
+      throw socialLoginError(EMAIL_DOMAIN_NOT_ALLOWED);
+    }
+    logger.info(`[${provider}Login] Signed in through an admin social mapping`);
+    await handleExistingUser(mapped, avatarUrl, config);
+    return mapped;
+  }
+  if (
+    result.error &&
+    result.conflictingProvider &&
+    linkVerifiedAccounts &&
+    emailVerified === true
+  ) {
+    return linkVerifiedAccount();
+  }
   if (result.error) {
     throw socialLoginError(result.error, result.conflictingProvider);
   }
@@ -185,6 +214,32 @@ export async function authenticateSocialUser(
     emailVerified,
     lookup,
   });
+
+  /** Links this provider to an account of another provider whose address the provider verified. */
+  async function linkVerifiedAccount(): Promise<UserRecord> {
+    const address = email.trim();
+    const user = await findUser({ email: address });
+    if (!user || user.tenantId) {
+      throw socialLoginError();
+    }
+    const config = await resolveAppConfigForUser(getAppConfig, user);
+    if (!isEmailDomainAllowed(address, config?.registration?.allowedDomains)) {
+      throw socialLoginError(EMAIL_DOMAIN_NOT_ALLOWED);
+    }
+    const key = `${provider}Id`;
+    const update: Record<string, string> = { [key]: id };
+    const linked = await updateUser(user._id.toString(), update, {
+      email: user.email,
+      provider: user.provider,
+      [key]: { $in: [null, '', id] },
+    });
+    if (!linked) {
+      throw socialLoginError();
+    }
+    logger.info(`[${provider}Login] Linked ${provider} to an existing ${user.provider} account`);
+    await handleExistingUser(linked, avatarUrl, config, address);
+    return linked;
+  }
 }
 
 /**
