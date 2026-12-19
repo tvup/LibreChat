@@ -38,7 +38,6 @@ services:
       - ./api/app/clients/tools/index.js:/app/api/app/clients/tools/index.js
       - ./api/app/clients/tools/manifest.json:/app/api/app/clients/tools/manifest.json
       - ./api/app/clients/tools/util/handleTools.js:/app/api/app/clients/tools/util/handleTools.js
-      - ./api/app/clients/tools/structured/FluxAPI.js:/app/api/app/clients/tools/structured/FluxAPI.js
       - ./api/app/clients/tools/structured/AtlasCloudImageTool.js:/app/api/app/clients/tools/structured/AtlasCloudImageTool.js
 
   # The fork serves its own admin pages; keep upstream's admin panel from starting.

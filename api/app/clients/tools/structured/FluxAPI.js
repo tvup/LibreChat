@@ -241,7 +241,7 @@ class FluxAPI extends Tool {
       payload.raw = imageData.raw;
     }
 
-    const generateUrl = `${this.baseUrl}${imageData.endpoint || '/v1/flux-pro-1.1'}`;
+    const generateUrl = `${this.baseUrl}${imageData.endpoint || '/v1/flux-pro'}`;
 
     logger.debug('[FluxAPI] Generating image with payload:', payload);
     logger.debug('[FluxAPI] Using endpoint:', generateUrl);
@@ -265,26 +265,14 @@ class FluxAPI extends Tool {
       taskResponse.data.id,
       taskResponse.data.polling_url,
     );
-    logger.debug(`[FluxAPI] Task ID: ${taskResponse.data.id}, Polling URL: ${resultRequest.url}`);
 
     // Polling for the result
     let status = 'Pending';
     let resultData = null;
-    let pollCount = 0;
-    const TERMINAL_STATUSES = new Set([
-      'Ready',
-      'Error',
-      'Content Moderated',
-      'Request Moderated',
-      'Task not found',
-      'Failed',
-    ]);
-    while (!TERMINAL_STATUSES.has(status)) {
+    while (status !== 'Ready' && status !== 'Error') {
       try {
-        pollCount++;
-        logger.debug(`[FluxAPI] Poll #${pollCount} waiting 2s...`);
+        // Wait 2 seconds between polls
         await new Promise((resolve) => setTimeout(resolve, 2000));
-        logger.debug(`[FluxAPI] Poll #${pollCount} fetching ${resultRequest.url}`);
         const resultResponse = await axios.get(resultRequest.url, {
           headers: {
             'x-key': requestApiKey,
@@ -294,28 +282,20 @@ class FluxAPI extends Tool {
           ...applyAxiosProxyConfig({}, resultRequest.url),
         });
         status = resultResponse.data.status;
-        logger.debug(`[FluxAPI] Poll #${pollCount} status: ${status}`);
 
         if (status === 'Ready') {
           resultData = resultResponse.data.result;
           break;
-        } else if (status === 'Content Moderated' || status === 'Request Moderated') {
-          logger.warn(`[FluxAPI] ${status}: prompt afvist af FluxAPI's content filter`);
-          return this.returnValue(
-            'The prompt was rejected by the image-generation provider (content moderation). Please try a different prompt.',
-          );
-        } else if (TERMINAL_STATUSES.has(status)) {
-          logger.error('[FluxAPI] Terminal failure status:', status, resultResponse.data);
-          return this.returnValue(`Image generation failed: ${status}.`);
+        } else if (status === 'Error') {
+          logger.error('[FluxAPI] Error in task:', resultResponse.data);
+          return this.returnValue('An error occurred during image generation.');
         }
       } catch (error) {
-        logger.error(
-          `[FluxAPI] Poll #${pollCount} error: name=${error?.name} code=${error?.code} status=${error?.response?.status} message=${error?.message} data=${JSON.stringify(error?.response?.data)}`,
-        );
+        const details = this.getDetails(error?.response?.data || error.message);
+        logger.error('[FluxAPI] Error while getting result:', details);
         return this.returnValue('An error occurred while retrieving the image.');
       }
     }
-    logger.debug(`[FluxAPI] Polling complete after ${pollCount} polls, status: ${status}`);
 
     // If no result data
     if (!resultData || !resultData.sample) {
@@ -327,36 +307,9 @@ class FluxAPI extends Tool {
     const imageUrl = resultData.sample;
     const imageName = `img-${uuidv4()}.png`;
 
-    if (this.isAgent && this.processFileURL) {
+    if (this.isAgent) {
       try {
-        const result = await this.processFileURL({
-          fileStrategy: this.fileStrategy,
-          userId: this.userId,
-          URL: imageUrl,
-          fileName: imageName,
-          basePath: 'images',
-          context: FileContext.image_generation,
-          tenantId: this.tenantId,
-          req: this.retentionRequest,
-        });
-
-        const file_ids = [result.file_id || uuidv4()];
-        const response = [
-          {
-            type: ContentTypes.TEXT,
-            text: displayMessage + `\n\ngenerated_image_id: "${file_ids[0]}"`,
-          },
-        ];
-        // Return pre-saved file metadata in artifact (not content, to avoid
-        // formatArtifactPayload adding large data to model context and
-        // saveBase64Image failing on non-base64 URLs)
-        return [response, { file_ids, imageFile: result }];
-      } catch (error) {
-        logger.error('Error processing image for agent:', error);
-        return this.returnValue(`Failed to process the image. ${error.message}`);
-      }
-    } else if (this.isAgent) {
-      try {
+        // Fetch the image and convert to base64
         const fetchOptions = {};
         const agent = getHttpsProxyAgent(imageUrl);
         if (agent) {
@@ -366,15 +319,13 @@ class FluxAPI extends Tool {
         const arrayBuffer = await imageResponse.arrayBuffer();
         const artifact = await createImageToolArtifact(Buffer.from(arrayBuffer));
 
-        const file_ids = [uuidv4()];
         const response = [
           {
             type: ContentTypes.TEXT,
-            text: displayMessage + `\n\ngenerated_image_id: "${file_ids[0]}"`,
+            text: displayMessage,
           },
         ];
-        // Include content for saveBase64Image to process in callback
-        return [response, { ...artifact, file_ids }];
+        return [response, artifact];
       } catch (error) {
         return this.returnValue(formatToolError(error, 'Flux'));
       }
@@ -537,15 +488,7 @@ class FluxAPI extends Tool {
     // Polling for the result
     let status = 'Pending';
     let resultData = null;
-    const TERMINAL_FT_STATUSES = new Set([
-      'Ready',
-      'Error',
-      'Content Moderated',
-      'Request Moderated',
-      'Task not found',
-      'Failed',
-    ]);
-    while (!TERMINAL_FT_STATUSES.has(status)) {
+    while (status !== 'Ready' && status !== 'Error') {
       try {
         // Wait 2 seconds between polls
         await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -562,18 +505,9 @@ class FluxAPI extends Tool {
         if (status === 'Ready') {
           resultData = resultResponse.data.result;
           break;
-        } else if (status === 'Content Moderated' || status === 'Request Moderated') {
-          logger.warn(`[FluxAPI] ${status} (finetuned): prompt afvist af content filter`);
-          return this.returnValue(
-            'The prompt was rejected by the image-generation provider (content moderation). Please try a different prompt.',
-          );
-        } else if (TERMINAL_FT_STATUSES.has(status)) {
-          logger.error(
-            '[FluxAPI] Terminal failure status (finetuned):',
-            status,
-            resultResponse.data,
-          );
-          return this.returnValue(`Finetuned image generation failed: ${status}.`);
+        } else if (status === 'Error') {
+          logger.error('[FluxAPI] Error in finetuned task:', resultResponse.data);
+          return this.returnValue('An error occurred during finetuned image generation.');
         }
       } catch (error) {
         const details = this.getDetails(error?.response?.data || error.message);
