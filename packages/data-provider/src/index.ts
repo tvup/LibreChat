@@ -68,6 +68,7 @@ export * from './types/exhibits';
 export * from './types/runs';
 export * from './types/web';
 export * from './types/graph';
+export * from './types/admin';
 export * from './types/insights';
 export * from './types/usage';
 export * from './types/traces';

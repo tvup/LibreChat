@@ -18,13 +18,14 @@ import {
   LogOut,
   Scale,
   ShieldCheck,
+  ShieldEllipsis,
 } from 'lucide-react';
 import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
+import { useGetStartupConfig, useHasCapability } from '~/data-provider';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import SidebarIcon from '~/components/UnifiedSidebar/icons/Icon';
 import HighlightedName from '~/components/ui/HighlightedName';
 import { cn, openInNewTab, policyUrls } from '~/utils';
-import { useGetStartupConfig } from '~/data-provider';
 import { useAuthContext } from '~/hooks/AuthContext';
 import { openSettingsAtom } from './Settings';
 import { useLocalize } from '~/hooks';
@@ -105,10 +106,14 @@ function HelpSubmenu({
   );
 }
 
+const ACCESS_ADMIN = 'access:admin';
+
 function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
   const localize = useLocalize();
   const { user, logout } = useAuthContext();
+  const canAccessAdmin = useHasCapability(ACCESS_ADMIN);
   const { data: startupConfig } = useGetStartupConfig();
+  const adminPanelURL = startupConfig?.adminPanelURL;
   const { privacyPolicyUrl, termsOfServiceUrl } = policyUrls(startupConfig);
   const openSettings = useSetAtom(openSettingsAtom);
   const setShowFiles = useSetAtom(showFilesDialogAtom);
@@ -216,6 +221,17 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
             <GearIcon className="me-2 size-4 shrink-0" aria-hidden="true" />
             {localize('com_nav_settings')}
           </Menu.MenuItem>
+          {canAccessAdmin && adminPanelURL && (
+            <Menu.MenuItem
+              onClick={() => {
+                window.location.href = adminPanelURL;
+              }}
+              className={dropdownRowClasses}
+            >
+              <ShieldEllipsis className="me-2 size-4 shrink-0" aria-hidden="true" />
+              {localize('com_admin_panel')}
+            </Menu.MenuItem>
+          )}
           <Menu.MenuSeparator className="bg-surface-hover -mx-1 my-1 h-px border-0" />
           <Menu.MenuItem onClick={() => logout()} className={dropdownRowClasses}>
             <LogOut className="me-2 size-4 shrink-0" aria-hidden="true" />
