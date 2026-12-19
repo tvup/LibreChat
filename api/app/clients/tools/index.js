@@ -11,7 +11,6 @@ const TraversaalSearch = require('./structured/TraversaalSearch');
 const createOpenAIImageTools = require('./structured/OpenAIImageTools');
 const TavilySearchResults = require('./structured/TavilySearchResults');
 const createGeminiImageTool = require('./structured/GeminiImageGen');
-const AtlasCloudImageTool = require('./structured/AtlasCloudImageTool');
 
 module.exports = {
   ...manifest,
@@ -26,5 +25,4 @@ module.exports = {
   TavilySearchResults,
   createOpenAIImageTools,
   createGeminiImageTool,
-  AtlasCloudImageTool,
 };

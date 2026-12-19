@@ -4,9 +4,9 @@ Analyseret 2026-12-19.
 
 - **Upstream:** `LibreChat-AI/LibreChat:main` = `b3701195f6` (2026-12-15). Samme commit som `upstream/main`; remoten `danny-avila/LibreChat` er det samme repo.
 - **Fork:** `tvup/master`, den commit der indeholder denne version af filen.
-- **Status:** 101 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
-- **Nettodiff:** 123 filer, +7.954 / −30 linjer. 66 filer er nye, 57 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
-- **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: otte ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
+- **Status:** 102 commits foran, 0 bagud. Forken er fuldt synkroniseret med upstream.
+- **Nettodiff:** 117 filer, +7.779 / −30 linjer. 64 filer er nye, 53 er upstream-filer vi har ændret, og ingen upstream-filer er slettet.
+- **Siden 2026-12-17** er forskellen skåret fra 136 filer og −842 linjer: ni ændringer af upstreams opførsel er fjernet eller flyttet ud i egne filer, så kun `checkBan` og `uaParser` er tilbage.
 
 Historikken er rodet, fordi meget er tilføjet og senere fjernet igen (admin-GUI, "Quote selection", StreamAudio-ændringer og andet). Analysen bygger derfor på den samlede forskel mellem de to grene, ikke på de enkelte commits.
 
@@ -26,7 +26,7 @@ git diff --stat upstream/main HEAD
 | **Admin-backend** | Endpoints under `/api/admin/` til dashboard, bannere, samtaler, filer, sessioner, logs, endpoints, MCP (inkl. reinitialize), transaktioner, social mappings, ban-status/violations og impersonation. Alle at læse for roller med `ACCESS_ADMIN`; at ændre noget kræver rollen ADMIN. Routerne samles i `api/server/routes/admin/fork.js`, der mountes efter upstreams admin-routes. | `api/server/routes/admin/*`, `packages/api/src/admin/*` |
 | **Konti** | Foretrukket navn, liste over tilknyttede konti, admin-styret kobling fra e-mail til konto, og automatisk sammenkobling af konti via verificeret e-mail (`linkVerifiedAccounts: true`) | `api/strategies/socialLogin.js`, `packages/api/src/auth/social.ts`, `api/server/routes/user.js` |
 | **TTS** | Cache af oplæsninger på disk (`data/tts-cache`, `speech.tts.cacheMaxAgeDays`) | `api/server/services/Files/Audio/TTSService.js` |
-| **Værktøjer** | AtlasCloud-billedgenerering, `/api/files/from-url` (bruges af MCP-serverne `atlascloud-mcp` og `flux-mcp` uden for repoet) til kald fra andre tjenester, og en egen code interpreter (`code-shim/`) | `api/app/clients/tools/structured/*`, `api/server/routes/files/from-url.js` |
+| **Værktøjer** | En egen code interpreter (`code-shim/`). Billedgenerering med Flux og Atlas Cloud ligger som MCP-servere uden for repoet (`flux-mcp`, `atlascloud-mcp`) og er kun konfigureret i `librechat.yaml` | `code-shim/` |
 | **Responses API** | Nye samtaler får titel fra `metadata.title` eller fra første prompt | `packages/api/src/agents/responses/foreground.ts` |
 | **`/v1/models`** | Agenter viser nu også `model` og `context_length` | `api/server/controllers/agents/openai.js`, `packages/data-schemas/src/methods/agent.ts` |
 | **Docker** | `docker-compose.yml` er upstreams egen. Forkens mounts, `CONFIG_BYPASS_VALIDATION=true` og deaktiveringen af upstreams `admin-panel` ligger i `docker-compose.fork.yml`; det maskinspecifikke (netværket `ai-network`, `./data`, stien til `atlascloud-mcp`) ligger i den gitignorede `docker-compose.override.yml`. `.env` indlæser dem med `COMPOSE_FILE=docker-compose.yml:docker-compose.fork.yml:docker-compose.override.yml`. | `docker-compose.fork.yml` |
@@ -44,7 +44,7 @@ Her opstår merge-konflikterne ved hver opgradering.
 - **`linkVerifiedAccounts: true`** går bevidst imod upstream. Upstream afviser login når e-mailen tilhører en konto hos en anden udbyder, og har en åben branch netop om det sikkerhedsproblem (Google/Microsoft med samme e-mail). Vores version stoler på udbyderens `email_verified`. Det er fint for Google, men værd at overveje for OpenID/Microsoft.
 - **Bind mounts:** vi kører upstreams `librechat-dev:latest`-image med vores egne filer lagt ovenpå. Hvis imaget og vores checkout ikke kommer fra samme upstream-commit, kører de mountede filer mod en anden version af resten af koden. Hver ny fil, vi ændrer, skal også tilføjes som mount i `docker-compose.fork.yml`.
 - **Adgang til samtaler og logs:** alle roller med `ACCESS_ADMIN` kan læse `/api/admin/conversations` og `/api/admin/logs`, altså alle brugeres samtaler. Det er en bevidst beslutning, men en privatlivsmæssig konsekvens man skal være opmærksom på.
-- **Småting:** AtlasCloud-manifestet (`api/app/clients/tools/manifest.json`) har `icon: https://example.com/icon.png` som pladsholder, og `/impersonate/return` laver Mongoose-opslag direkte i `/api`.
+- **Småting:** `/impersonate/return` laver Mongoose-opslag direkte i `/api`.
 
 ## Kandidater til at sende upstream
 

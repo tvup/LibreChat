@@ -24,8 +24,6 @@ services:
       - ./api/server/routes/device.js:/app/api/server/routes/device.js
       - ./api/server/routes/oauthDevice.js:/app/api/server/routes/oauthDevice.js
       - ./api/server/routes/agents/middleware.js:/app/api/server/routes/agents/middleware.js
-      - ./api/server/routes/files/index.js:/app/api/server/routes/files/index.js
-      - ./api/server/routes/files/from-url.js:/app/api/server/routes/files/from-url.js
       - ./api/server/middleware/checkBan.js:/app/api/server/middleware/checkBan.js
       - ./api/server/middleware/uaParser.js:/app/api/server/middleware/uaParser.js
       - ./api/server/middleware/requireJwtAuth.js:/app/api/server/middleware/requireJwtAuth.js
@@ -35,10 +33,6 @@ services:
       - ./api/server/services/DeviceAuth.js:/app/api/server/services/DeviceAuth.js
       - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
       - ./api/strategies/socialLogin.js:/app/api/strategies/socialLogin.js
-      - ./api/app/clients/tools/index.js:/app/api/app/clients/tools/index.js
-      - ./api/app/clients/tools/manifest.json:/app/api/app/clients/tools/manifest.json
-      - ./api/app/clients/tools/util/handleTools.js:/app/api/app/clients/tools/util/handleTools.js
-      - ./api/app/clients/tools/structured/AtlasCloudImageTool.js:/app/api/app/clients/tools/structured/AtlasCloudImageTool.js
 
   # The fork serves its own admin pages; keep upstream's admin panel from starting.
   admin-panel:

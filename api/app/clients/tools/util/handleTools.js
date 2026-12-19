@@ -63,7 +63,6 @@ const {
   TavilySearchResults,
   createGeminiImageTool,
   createOpenAIImageTools,
-  AtlasCloudImageTool,
 } = require('../');
 const {
   createMCPTool,
@@ -196,7 +195,6 @@ const loadTools = async ({
     'azure-ai-search': StructuredACS,
     traversaal_search: TraversaalSearch,
     tavily_search_results_json: TavilySearchResults,
-    'atlas-cloud-image': AtlasCloudImageTool,
   };
 
   const customConstructors = {
