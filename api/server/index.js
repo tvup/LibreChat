@@ -313,6 +313,11 @@ const startServer = async () => {
   registerShutdownTask('marketplace jobs', marketplaceJobs.stop, { phase: 'pre-drain' });
   const expiredFileSweep = startExpiredFileSweep({ appConfig, loadAppConfig: getAppConfig });
   registerShutdownTask('file sweeps', expiredFileSweep.stop, { phase: 'pre-drain' });
+  /** Fork: read-aloud audio is cached on disk (speech.tts.cacheMaxAgeDays). */
+  require('./services/Files/Audio/ttsCache').installTtsCache({
+    TTSService: require('./services/Files/Audio/TTSService').TTSService,
+    getAppConfig,
+  });
   // Register any programmatic tool-approval policy hooks declared in
   // `endpoints.agents.toolApproval.hooks`. They load even while the file leaves approval off,
   // because an admin override can turn it on, and act only in runs where it is on. Hooks are
