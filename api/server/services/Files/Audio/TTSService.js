@@ -1,9 +1,4 @@
 const axios = require('axios');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const { Transform } = require('stream');
-const { logger } = require('@librechat/data-schemas');
 const {
   genAzureEndpoint,
   logAxiosError,
@@ -24,12 +19,6 @@ const {
 } = require('librechat-data-provider');
 const { getRandomVoiceId, createChunkProcessor, splitTextIntoChunks } = require('./streamAudio');
 const { getAppConfig } = require('~/server/services/Config');
-
-const fsp = fs.promises;
-const TTS_CACHE_DIR = path.resolve(
-  process.env.TTS_CACHE_DIR || path.join(process.cwd(), 'data', 'tts-cache'),
-);
-const TTS_CACHE_DEFAULT_DAYS = 30;
 
 /**
  * Service class for handling Text-to-Speech (TTS) operations.
@@ -56,83 +45,7 @@ class TTSService {
    * @throws {Error} If the custom config is not found.
    */
   static async getInstance() {
-    const instance = new TTSService();
-    instance
-      .cleanupCache()
-      .catch((err) => logger.warn(`[TTS Cache] Cleanup error: ${err.message}`));
-    return instance;
-  }
-
-  /* ====== CACHE METHODS (fork) ====== */
-
-  getCacheMaxAgeMs(appConfig) {
-    const days = appConfig?.speech?.tts?.cacheMaxAgeDays;
-    return (days != null && days >= 0 ? days : TTS_CACHE_DEFAULT_DAYS) * 24 * 60 * 60 * 1000;
-  }
-
-  getCacheFilePath(input, voice) {
-    const hash = crypto.createHash('sha256').update(`${voice}:${input}`).digest('hex');
-    return path.join(TTS_CACHE_DIR, `${hash}.mp3`);
-  }
-
-  async getCachedStream(input, voice, maxAgeMs) {
-    try {
-      const filePath = this.getCacheFilePath(input, voice);
-      const stats = await fsp.stat(filePath);
-      if (Date.now() - stats.mtimeMs > maxAgeMs) {
-        await fsp.unlink(filePath).catch(() => {});
-        return null;
-      }
-      logger.debug(`[TTS Cache] Hit: ${input.substring(0, 60)}`);
-      const now = new Date();
-      await fsp.utimes(filePath, now, now).catch(() => {});
-      return fs.createReadStream(filePath);
-    } catch {
-      return null;
-    }
-  }
-
-  createCachingTransform(input, voice) {
-    const filePath = this.getCacheFilePath(input, voice);
-    const chunks = [];
-    return new Transform({
-      transform(chunk, _encoding, callback) {
-        chunks.push(chunk);
-        callback(null, chunk);
-      },
-      flush(callback) {
-        const buffer = Buffer.concat(chunks);
-        fsp
-          .mkdir(TTS_CACHE_DIR, { recursive: true })
-          .then(() => fsp.writeFile(filePath, buffer))
-          .then(() => logger.debug(`[TTS Cache] Stored: ${input.substring(0, 60)}`))
-          .catch((err) => logger.error(`[TTS Cache] Write error: ${err.message}`));
-        callback();
-      },
-    });
-  }
-
-  async cleanupCache(maxAgeMs) {
-    const maxAge = maxAgeMs || TTS_CACHE_DEFAULT_DAYS * 24 * 60 * 60 * 1000;
-    try {
-      const files = await fsp.readdir(TTS_CACHE_DIR);
-      let removed = 0;
-      for (const file of files) {
-        const filePath = path.join(TTS_CACHE_DIR, file);
-        const stats = await fsp.stat(filePath);
-        if (Date.now() - stats.mtimeMs > maxAge) {
-          await fsp.unlink(filePath);
-          removed++;
-        }
-      }
-      if (removed > 0) {
-        logger.info(`[TTS Cache] Cleaned up ${removed} expired files`);
-      }
-    } catch (err) {
-      if (err.code !== 'ENOENT') {
-        throw err;
-      }
-    }
+    return new TTSService();
   }
 
   /**
@@ -358,15 +271,10 @@ class TTSService {
   async ttsRequest(
     provider,
     ttsSchema,
-    { input, voice, stream = true, appConfig },
+    { input, voice, stream = true },
     allowedAddresses,
     requestOptions,
   ) {
-    const cached = await this.getCachedStream(input, voice, this.getCacheMaxAgeMs(appConfig));
-    if (cached) {
-      return { data: cached };
-    }
-
     const strategy = this.providerStrategies[provider];
     if (!strategy) {
       throw new Error('Invalid provider');
@@ -382,11 +290,7 @@ class TTSService {
     applySSRFSafeAgentIfDirect(options, url, allowedAddresses);
 
     try {
-      const response = await axios.post(url, data, options);
-      if (stream && response.data) {
-        response.data = response.data.pipe(this.createCachingTransform(input, voice));
-      }
-      return response;
+      return await axios.post(url, data, options);
     } catch (error) {
       logAxiosError({ message: `TTS request failed for provider ${provider}:`, error });
       throw error;
@@ -427,7 +331,7 @@ class TTSService {
         const response = await this.ttsRequest(
           provider,
           ttsSchema,
-          { input: text, voice, appConfig },
+          { input: text, voice },
           allowedAddresses,
           nextBudget(),
         );
@@ -449,7 +353,7 @@ class TTSService {
           this.ttsRequest(
             provider,
             ttsSchema,
-            { voice, input: chunkText, stream: true, appConfig },
+            { voice, input: chunkText, stream: true },
             allowedAddresses,
             nextBudget(chunkSignal),
           ).then((response) => response.data),
@@ -498,7 +402,7 @@ class TTSService {
         this.ttsRequest(
           provider,
           ttsSchema,
-          { voice, input, stream: true, appConfig },
+          { voice, input, stream: true },
           allowedAddresses,
           nextBudget(),
         ).then((response) => response.data),

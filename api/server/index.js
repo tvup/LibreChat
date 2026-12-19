@@ -381,6 +381,11 @@ const startServer = async () => {
   initializeGitHubSkillSync(appConfig);
   startSkillDeletionSweep(appConfig.skillDeletion);
   startExpiredFileSweep({ appConfig, loadAppConfig: getAppConfig });
+  /** Fork: read-aloud audio is cached on disk (speech.tts.cacheMaxAgeDays). */
+  require('./services/Files/Audio/ttsCache').installTtsCache({
+    TTSService: require('./services/Files/Audio/TTSService').TTSService,
+    getAppConfig,
+  });
   // Register any programmatic tool-approval policy hooks declared in
   // `endpoints.agents.toolApproval.hooks`. Honor the `enabled` kill switch: when tool
   // approval is off we pass no hooks, so a disabled endpoint imports/runs nothing (and any

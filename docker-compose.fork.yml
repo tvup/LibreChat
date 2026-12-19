@@ -31,7 +31,7 @@ services:
       - ./api/server/controllers/agents/openai.js:/app/api/server/controllers/agents/openai.js
       - ./api/server/controllers/agents/callbacks.js:/app/api/server/controllers/agents/callbacks.js
       - ./api/server/services/DeviceAuth.js:/app/api/server/services/DeviceAuth.js
-      - ./api/server/services/Files/Audio/TTSService.js:/app/api/server/services/Files/Audio/TTSService.js
+      - ./api/server/services/Files/Audio/ttsCache.js:/app/api/server/services/Files/Audio/ttsCache.js
       - ./api/strategies/socialLogin.js:/app/api/strategies/socialLogin.js
 
   # The fork serves its own admin pages; keep upstream's admin panel from starting.
