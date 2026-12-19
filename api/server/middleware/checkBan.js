@@ -89,6 +89,51 @@ const checkBan = async (req, res, next = () => {}, userId = req.user?.id ?? req.
     if (!banned) {
       return next();
     }
+
+    const [ipBan, userBan] = await Promise.all([
+      banIp ? banLogs.get(banIp) : undefined,
+      userId ? banLogs.get(userId) : undefined,
+    ]);
+
+    const banData = ipBan || userBan;
+
+    if (!banData) {
+      return next();
+    }
+
+    const expiresAt = Number(banData.expiresAt);
+    if (!banData.expiresAt || isNaN(expiresAt)) {
+      req.banned = true;
+      return await banResponse(req, res);
+    }
+
+    const timeLeft = expiresAt - Date.now();
+
+    if (timeLeft <= 0) {
+      const cleanups = [];
+      if (ipBan) {
+        cleanups.push(banLogs.delete(banIp));
+      }
+      if (userBan) {
+        cleanups.push(banLogs.delete(userId));
+      }
+      await Promise.all(cleanups);
+      return next();
+    }
+
+    // Cache kun den nøgle, der faktisk er udelukket. Ellers smitter et bruger-ban
+    // af på den IP, brugeren kom fra (fx en delt NAT- eller proxy-IP).
+    const cacheWrites = [];
+    if (ipKey && ipBan) {
+      cacheWrites.push(banCache.set(ipKey, ipBan, timeLeft));
+    }
+    if (userKey && userBan) {
+      cacheWrites.push(banCache.set(userKey, userBan, timeLeft));
+    }
+    await Promise.all(cacheWrites).catch((err) =>
+      logger.warn('[checkBan] Failed to write ban cache:', err),
+    );
+
     req.banned = true;
     return await banResponse(req, res);
   } catch (error) {
