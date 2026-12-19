@@ -22,6 +22,7 @@ import {
 import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import SidebarIcon from '~/components/UnifiedSidebar/icons/Icon';
+import HighlightedName from '~/components/ui/HighlightedName';
 import { cn, openInNewTab, policyUrls } from '~/utils';
 import { useGetStartupConfig } from '~/data-provider';
 import { useAuthContext } from '~/hooks/AuthContext';
@@ -151,7 +152,9 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
               dir="auto"
               className="text-text-primary text-sm ltr:text-left rtl:text-right"
             >
-              <span className="block truncate">{accountName}</span>
+              <span className="block truncate">
+                <HighlightedName name={accountName} preferredName={user?.preferredName} />
+              </span>
             </span>
           </Menu.MenuButton>
         }
