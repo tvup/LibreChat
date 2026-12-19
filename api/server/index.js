@@ -632,6 +632,14 @@ const startServer = async () => {
   /** 404 for unmatched API routes */
   app.use('/api', apiNotFound);
 
+  /** Static pages */
+  app.get('/terms', (_req, res) => {
+    res.sendFile(path.join(appConfig.paths.dist, '..', 'public', 'pages', 'terms.html'));
+  });
+  app.get('/privacy', (_req, res) => {
+    res.sendFile(path.join(appConfig.paths.dist, '..', 'public', 'pages', 'privacy.html'));
+  });
+
   /** SPA fallback - serve index.html for all unmatched routes */
   app.use(createSpaFallback(sendIndexHtml));
 
