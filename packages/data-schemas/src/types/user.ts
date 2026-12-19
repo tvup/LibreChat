@@ -67,6 +67,7 @@ export interface IUser extends Document {
     refreshToken: string;
   }>;
   expiresAt?: Date;
+  preferredName?: string;
   termsAccepted?: boolean;
   termsAcceptedAt?: Date | null;
   /** Present only when termsAcceptedAt was backfilled by config/migrate-terms-timestamp.js. */

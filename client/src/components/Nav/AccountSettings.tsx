@@ -20,6 +20,7 @@ import { ArchivedChatsModal } from '~/components/Nav/SettingsTabs/General/Archiv
 import { filesDialogTriggerAtom, showFilesDialogAtom } from '~/store/filesDialog';
 import useDirection, { inlineSide } from '~/hooks/Nav/useDirection';
 import SidebarIcon from '~/components/UnifiedSidebar/icons/Icon';
+import HighlightedName from '~/components/ui/HighlightedName';
 import { useEventSetupAccess } from '~/data-provider/Events';
 import { ACTIVITY_PATH } from '~/components/Workspace/paths';
 import { useGetStartupConfig } from '~/data-provider';
@@ -167,7 +168,9 @@ function AccountSettings({ collapsed = false }: { collapsed?: boolean }) {
               dir="auto"
               className="text-text-primary text-sm ltr:text-left rtl:text-right"
             >
-              <span className="block truncate">{accountName}</span>
+              <span className="block truncate">
+                <HighlightedName name={accountName} preferredName={user?.preferredName} />
+              </span>
             </span>
           </Menu.MenuButton>
         }

@@ -39,10 +39,12 @@ import Integrations from '../SettingsTabs/Integrations/Integrations';
 import FontSizeSelector from '../SettingsTabs/Chat/FontSizeSelector';
 import ChatTitleInTab from '../SettingsTabs/General/ChatTitleInTab';
 import SidebarContent from '../SettingsTabs/General/SidebarContent';
+import LinkedAccounts from '../SettingsTabs/Account/LinkedAccounts';
 import DuringRunAction from '../SettingsTabs/Chat/DuringRunAction';
 import SidebarLabels from '../SettingsTabs/General/SidebarLabels';
 import DeleteAccount from '../SettingsTabs/Account/DeleteAccount';
 import StatefulWorkspaceDefault from './StatefulWorkspaceDefault';
+import PreferredName from '../SettingsTabs/Account/PreferredName';
 import { ForkSettings } from '../SettingsTabs/Chat/ForkSettings';
 import LinksSettings from '~/components/Channels/LinksSettings';
 import ChatDirection from '../SettingsTabs/Chat/ChatDirection';
@@ -850,6 +852,20 @@ export const registry: SettingEntry[] = [
     labelKey: 'com_ui_display_name',
     show: (ctx) => ctx.allowNameChange,
     Component: DisplayName,
+  },
+  {
+    id: 'preferredName',
+    tab: ACCOUNT,
+    section: 'profile',
+    labelKey: 'com_nav_preferred_name',
+    Component: PreferredName,
+  },
+  {
+    id: 'linkedAccounts',
+    tab: ACCOUNT,
+    section: 'profile',
+    labelKey: 'com_nav_linked_accounts',
+    Component: LinkedAccounts,
   },
   {
     id: 'changeEmail',
