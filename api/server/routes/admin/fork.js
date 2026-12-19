@@ -12,9 +12,9 @@ const requireForkAdmin = (req, res, next) =>
   READ_METHODS.has(req.method) ? requireAdminAccess(req, res, next) : requireAdmin(req, res, next);
 
 /** What users wrote, and the logs that echo it, are for the ADMIN role only: other admin roles
- *  (such as JUNIOR_ADMIN) see the counts in `/stats` but not a title, a message or a log entry. */
-const requireAdminUnlessStats = (req, res, next) =>
-  req.path === '/stats' ? next() : requireAdmin(req, res, next);
+ *  (such as JUNIOR_ADMIN) keep the counts and the server's health, which hold none of it. */
+const requireAdminExcept = (path) => (req, res, next) =>
+  req.path === path ? next() : requireAdmin(req, res, next);
 
 const router = express.Router();
 
@@ -31,10 +31,10 @@ router.use(requireForkAdmin);
 
 router.use('/dashboard', require('./dashboard'));
 router.use('/banners', require('./banners'));
-router.use('/conversations', requireAdminUnlessStats, require('./conversations'));
+router.use('/conversations', requireAdminExcept('/stats'), require('./conversations'));
 router.use('/files', require('./files'));
 router.use('/sessions', require('./sessions'));
-router.use('/logs', requireAdmin, require('./logs'));
+router.use('/logs', requireAdminExcept('/system-info'), require('./logs'));
 router.use('/endpoints', require('./endpoints'));
 router.use('/mcp', require('./mcp'));
 router.use('/transactions', require('./transactions'));

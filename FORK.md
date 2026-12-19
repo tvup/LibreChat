@@ -43,7 +43,7 @@ Her opstår merge-konflikterne ved hver opgradering.
 
 - **`linkVerifiedAccounts: true`** går bevidst imod upstream. Upstream afviser login når e-mailen tilhører en konto hos en anden udbyder, og har en åben branch netop om det sikkerhedsproblem (Google/Microsoft med samme e-mail). Vores version stoler på udbyderens `email_verified`. Det er fint for Google, men værd at overveje for OpenID/Microsoft.
 - **Bind mounts:** vi kører upstreams `librechat-dev:latest`-image med vores egne filer lagt ovenpå. Hvis imaget og vores checkout ikke kommer fra samme upstream-commit, kører de mountede filer mod en anden version af resten af koden. Hver ny fil, vi ændrer, skal også tilføjes som mount i `docker-compose.fork.yml`.
-- **Adgang til samtaler og logs:** kun ADMIN-rollen kan læse `/api/admin/conversations` (undtagen `/stats`), `/api/admin/logs` og indholdet af andres filer (`/api/admin/files/:id/content`). Andre roller med `ACCESS_ADMIN`, som `JUNIOR_ADMIN`, ser tal, fillister og sessioner, men ikke hvad brugerne har skrevet.
+- **Adgang til samtaler og logs:** kun ADMIN-rollen kan læse `/api/admin/conversations` (undtagen `/stats`), `/api/admin/logs` (undtagen `/system-info`) og indholdet af andres filer (`/api/admin/files/:id/content`). Andre roller med `ACCESS_ADMIN`, som `JUNIOR_ADMIN`, ser tal, fillister og sessioner, men ikke hvad brugerne har skrevet.
 - **Småting:** `impersonate.js` laver Mongoose-opslag direkte i `/api`.
 
 ## Kandidater til at sende upstream
