@@ -524,6 +524,8 @@ const startServer = async () => {
     console.warn('Response compression has been disabled via DISABLE_COMPRESSION.');
   }
 
+  /** Fork: the chat shows a bar while an admin impersonates someone in it. */
+  app.use(require('./routes/admin/impersonate').banner);
   app.get('/index.html', sendIndexHtml);
   app.use(staticCache(appConfig.paths.dist));
   app.use(staticCache(appConfig.paths.fonts));

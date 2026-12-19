@@ -53,6 +53,63 @@ async function take(code, returning) {
   return entry;
 }
 
+/** The impersonation a return cookie belongs to, without using it up. */
+async function peek(code) {
+  if (typeof code !== 'string' || !/^[\w-]{43}$/.test(code)) {
+    return null;
+  }
+  const entry = await codes.get(code);
+  return entry?.returning ? entry : null;
+}
+
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/**
+ * The bar the chat shows while it is impersonating someone. Plain HTML outside the app's root, so
+ * the chat app never sees it, and nothing to run: its link ends the impersonation.
+ */
+const bannerHtml = (name) =>
+  `<div role="status" style="position:fixed;right:16px;bottom:44px;z-index:2147483647;` +
+  `display:flex;align-items:center;gap:12px;padding:6px 8px 6px 14px;border-radius:10px;` +
+  `background:#f59e0b;color:#000;font:500 13px/1.4 system-ui,sans-serif;box-shadow:0 2px 6px rgb(0 0 0/.25)">` +
+  `<span>Impersonating: <strong>${escapeHtml(name)}</strong></span>` +
+  `<a href="/api/admin/impersonate/return" style="padding:3px 10px;border-radius:6px;background:rgb(0 0 0/.2);` +
+  `color:#000;font-weight:600;text-decoration:none">End impersonation</a></div>`;
+
+/**
+ * Adds the bar to the chat's HTML when the browser carries a return cookie. A cookie whose
+ * impersonation the server no longer knows (it restarted, or it ended elsewhere) is cleared.
+ */
+async function banner(req, res, next) {
+  const code = req.cookies?.[RETURN_COOKIE];
+  if (!code || req.method !== 'GET' || req.path.startsWith('/api/')) {
+    return next();
+  }
+  try {
+    const entry = await peek(code);
+    if (!entry) {
+      res.clearCookie(RETURN_COOKIE);
+      return next();
+    }
+    const user = await mongoose.models.User.findById(entry.userId, {
+      name: 1,
+      username: 1,
+      email: 1,
+    }).lean();
+    const bar = bannerHtml(user?.name || user?.username || user?.email || entry.userId);
+    const send = res.send.bind(res);
+    res.send = (body) =>
+      send(
+        typeof body === 'string' && /text\/html/.test(String(res.get('Content-Type')))
+          ? body.replace(/<\/body>/i, `${bar}</body>`)
+          : body,
+      );
+  } catch (error) {
+    logger.error('[impersonate] Banner failed', error);
+  }
+  return next();
+}
+
 async function isAdmin(id) {
   const user = await mongoose.models.User.findById(id, { role: 1 }).lean();
   return user?.role === SystemRoles.ADMIN;
@@ -97,4 +154,4 @@ router.get('/:code', async (req, res) => {
   }
 });
 
-module.exports = { router, issue };
+module.exports = { router, issue, banner };
