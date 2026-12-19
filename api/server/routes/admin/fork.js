@@ -13,30 +13,9 @@ const requireForkAdmin = (req, res, next) =>
 
 const router = express.Router();
 
-// Return from impersonation — requires JWT but NOT admin (since the impersonated user isn't admin)
-router.post('/impersonate/return', middleware.requireJwtAuth, async (req, res) => {
-  try {
-    const adminUserId = req.cookies?.impersonate_admin_id;
-    if (!adminUserId) {
-      return res.status(400).json({ message: 'No active impersonation session' });
-    }
-
-    const User = require('mongoose').models.User;
-    const { SystemRoles } = require('librechat-data-provider');
-    const adminUser = await User.findById(adminUserId).lean();
-    if (!adminUser || adminUser.role !== SystemRoles.ADMIN) {
-      return res.status(403).json({ message: 'Invalid admin user' });
-    }
-
-    const { setAuthTokens } = require('~/server/services/AuthService');
-    const token = await setAuthTokens(adminUserId, res);
-
-    res.clearCookie('impersonate_admin_id');
-    res.status(200).json({ token });
-  } catch {
-    res.status(500).json({ message: 'Error returning from impersonation' });
-  }
-});
+/** Redeeming an impersonation code and returning from one happen on the chat origin, signed out
+ *  of the admin's session; each proves itself (see ./impersonate). */
+router.use('/impersonate', require('./impersonate').router);
 
 /** The fork's user administration; it gates itself (READ_USERS to read, ADMIN to change). */
 router.use('/users', require('./accounts'));

@@ -5,6 +5,7 @@ const { adminUserService, requireAdmin } = require('@librechat/api');
 const { SystemCapabilities } = require('@librechat/data-schemas');
 const { requireCapability } = require('~/server/middleware/roles/capabilities');
 const { requireJwtAuth } = require('~/server/middleware');
+const { issue } = require('./impersonate');
 const {
   parseBanDuration,
   isValidUserId,
@@ -379,20 +380,21 @@ router.post('/:userId/reset-password', requireAdmin, async (req, res) => {
   }
 });
 
+/**
+ * Issues a one-time code for the chat origin to redeem (see ./impersonate): the admin GUI runs on
+ * another origin, where the impersonated user's cookies would be of no use to the chat.
+ */
 router.post('/:userId/impersonate', requireAdmin, async (req, res) => {
   try {
-    const { setAuthTokens } = require('~/server/services/AuthService');
-    const adminUserId = req.user._id.toString();
-    const token = await setAuthTokens(req.params.userId, res);
-
-    res.cookie('impersonate_admin_id', adminUserId, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 24 * 60 * 60 * 1000,
-    });
-
-    res.status(200).json({ token });
+    const User = require('mongoose').models.User;
+    if (
+      !mongoose.isValidObjectId(req.params.userId) ||
+      !(await User.exists({ _id: req.params.userId }))
+    ) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    const code = await issue(req.user._id.toString(), req.params.userId);
+    res.status(200).json({ code, url: `/api/admin/impersonate/${code}` });
   } catch {
     res.status(500).json({ message: 'Error impersonating user' });
   }
