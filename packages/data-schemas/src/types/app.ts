@@ -69,6 +69,8 @@ export interface AppConfig {
   /** Web search configuration */
   webSearch?: TCustomConfig['webSearch'];
   githubCompare?: TCustomConfig['githubCompare'];
+  /** Device authorization grant for CLI clients; absent or disabled keeps the endpoints off */
+  deviceAuth?: TCustomConfig['deviceAuth'];
   /** Outbound call budgets; unset keys fall back to the server defaults */
   timeouts?: TCustomConfig['timeouts'];
   /** Violation log retention; unset keeps the server default */

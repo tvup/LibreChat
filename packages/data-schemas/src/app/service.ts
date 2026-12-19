@@ -221,6 +221,7 @@ export const AppService = async (params?: {
     skillDeletion,
     webSearch,
     githubCompare: config.githubCompare,
+    deviceAuth: config.deviceAuth,
     timeouts: config.timeouts,
     spreadsheetParsing: config.spreadsheetParsing,
     violationLog: config.violationLog,

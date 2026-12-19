@@ -2,6 +2,8 @@ export { default as actionSchema } from './action';
 export { default as agentSchema } from './agent';
 export { default as aclEntrySchema } from './aclEntry';
 export { default as agentApiKeySchema } from './agentApiKey';
+export { default as deviceAuthorizationSchema } from './deviceAuthorization';
+export { default as deviceSessionSchema } from './deviceSession';
 export { default as agentCategorySchema } from './agentCategory';
 export { default as balanceSchema } from './balance';
 export { default as bannerSchema } from './banner';

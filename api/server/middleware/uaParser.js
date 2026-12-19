@@ -1,6 +1,7 @@
 const uap = require('ua-parser-js');
 const { ViolationTypes } = require('librechat-data-provider');
 const { handleError } = require('@librechat/api');
+const { isDeviceAccessRequest } = require('@librechat/api');
 const { logViolation } = require('../../cache');
 
 /**
@@ -18,6 +19,10 @@ const { logViolation } = require('../../cache');
  * app.use(uaParser);
  */
 async function uaParser(req, res, next) {
+  /** A device-flow client (lc) is a verified non-browser client: only auth sets `req.user` for it. */
+  if (req.user && isDeviceAccessRequest(req)) {
+    return next();
+  }
   const { NON_BROWSER_VIOLATION_SCORE: score = 20 } = process.env;
   const ua = uap(req.headers['user-agent']);
 

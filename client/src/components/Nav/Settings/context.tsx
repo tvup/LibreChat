@@ -75,6 +75,7 @@ export function useSettingsContext(): SettingsContextValue {
   const allowNameChange = startupConfig?.allowNameChange === true;
   const allowEmailChange = startupConfig?.allowEmailChange === true;
   const passkeyLoginEnabled = startupConfig?.passkeyLoginEnabled === true;
+  const deviceAuthEnabled = startupConfig?.deviceAuthEnabled === true;
   const hasEventConnections =
     eventsOn &&
     (eventSetup.isError ||
@@ -130,6 +131,7 @@ export function useSettingsContext(): SettingsContextValue {
       hasMemoryAccess,
       hasStatefulCodeSessions,
       hasRemoteAgents: hasRemoteAgentsBool,
+      deviceAuthEnabled,
       hasUserProvidedEndpoints,
       hasMultiConvo: hasMultiConvoBool,
       hasPrompts: hasPromptsBool,
@@ -164,6 +166,7 @@ export function useSettingsContext(): SettingsContextValue {
       hasMemoryAccess,
       hasStatefulCodeSessions,
       hasRemoteAgentsBool,
+      deviceAuthEnabled,
       hasUserProvidedEndpoints,
       hasMultiConvoBool,
       hasPromptsBool,

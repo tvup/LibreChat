@@ -14,6 +14,7 @@ const settingsContext: SettingsContextValue = {
   hasMemoryAccess: false,
   hasStatefulCodeSessions: false,
   hasRemoteAgents: false,
+  deviceAuthEnabled: false,
   hasUserProvidedEndpoints: false,
   hasMultiConvo: false,
   hasPrompts: false,

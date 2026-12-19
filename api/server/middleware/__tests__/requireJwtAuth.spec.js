@@ -57,6 +57,7 @@ jest.mock('@librechat/data-schemas', () => {
     getRequestId: () => tenantStorage.getStore()?.requestId,
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
     runAsSystem: (fn) => tenantStorage.run({ tenantId: '__SYSTEM__' }, fn),
+    DEVICE_ACCESS_TOKEN_PREFIX: 'lcat_',
     tenantStorage,
   };
 });
@@ -108,6 +109,7 @@ jest.mock('@librechat/api', () => {
       }
     },
     maybeRefreshCloudFrontAuthCookiesMiddleware: jest.fn((req, res, next) => next()),
+    isDeviceAccessRequest: actualApi.isDeviceAccessRequest,
     tenantContextMiddleware: (req, res, next) => {
       const context = {
         tenantId: normalizeContextValue(req.user?.tenantId),
@@ -121,6 +123,18 @@ jest.mock('@librechat/api', () => {
     },
   };
 });
+
+/** Device-token validation is covered against Mongo in packages/api; here only the routing matters. */
+jest.mock('~/server/services/DeviceAuth', () => ({
+  deviceBearerAuth: jest.fn((req, res, next) => {
+    if (req.headers.authorization !== 'Bearer lcat_valid') {
+      return res.status(401).json({ message: 'Invalid or expired access token' });
+    }
+    req.user = { id: 'device-user', tenantId: 'tenant-device' };
+    req.authStrategy = 'device';
+    next();
+  }),
+}));
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 
@@ -1179,5 +1193,42 @@ describe('requireRumProxyAuth', () => {
     expect(recordRumProxyRequest).toHaveBeenCalledWith('logs', 'auth_error');
     expect(res.status).toHaveBeenCalledWith(204);
     expect(res.end).toHaveBeenCalled();
+  });
+});
+
+describe('requireJwtAuth device access tokens', () => {
+  const { deviceBearerAuth } = require('~/server/services/DeviceAuth');
+
+  afterEach(() => {
+    deviceBearerAuth.mockClear();
+    passport.authenticate.mockClear();
+  });
+
+  it('authenticates a device token without passport and runs the shared gates', async () => {
+    const req = mockReq(undefined, { headers: { authorization: 'Bearer lcat_valid' } });
+    const res = mockRes();
+    const observed = await new Promise((resolve) => {
+      requireJwtAuth(req, res, () => resolve({ tenantId: getTenantId(), userId: getUserId() }));
+    });
+    expect(deviceBearerAuth).toHaveBeenCalledTimes(1);
+    expect(passport.authenticate).not.toHaveBeenCalled();
+    expect(req.authStrategy).toBe('device');
+    expect(observed).toEqual({ tenantId: 'tenant-device', userId: 'device-user' });
+  });
+
+  it('rejects an invalid device token without falling back to JWT', () => {
+    const req = mockReq(undefined, { headers: { authorization: 'Bearer lcat_revoked' } });
+    const res = mockRes();
+    const next = jest.fn();
+    requireJwtAuth(req, res, next);
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+    expect(passport.authenticate).not.toHaveBeenCalled();
+  });
+
+  it('leaves ordinary JWT bearers on the passport path', async () => {
+    await runAuth({ id: 'jwt-user' });
+    expect(deviceBearerAuth).not.toHaveBeenCalled();
+    expect(passport.authenticate).toHaveBeenCalled();
   });
 });

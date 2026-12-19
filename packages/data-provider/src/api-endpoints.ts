@@ -191,6 +191,15 @@ export const apiKeys = () => apiKeysEndpoint;
 
 export const apiKeyById = (id: string) => `${apiKeysEndpoint}/${id}`;
 
+const deviceEndpoint = `${BASE_URL}/api/device`;
+
+export const deviceAuthorization = (userCode: string) =>
+  `${deviceEndpoint}/authorizations/${encodeURIComponent(userCode)}`;
+
+export const deviceSessions = () => `${deviceEndpoint}/sessions`;
+
+export const deviceSessionById = (id: string) =>
+  `${deviceEndpoint}/sessions/${encodeURIComponent(id)}`;
 /** The agents an API key can be granted for. */
 export const apiKeyAgents = () => `${apiKeysEndpoint}/agents`;
 

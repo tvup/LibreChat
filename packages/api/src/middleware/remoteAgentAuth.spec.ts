@@ -2066,3 +2066,45 @@ describe('createRemoteAgentAuth', () => {
     });
   });
 });
+
+describe('createRemoteAgentAuth with device access tokens', () => {
+  const deviceUser = makeUser();
+  const deviceBearerAuth = jest.fn((req: Request, _res: Response, next: () => void) => {
+    req.user = deviceUser as Request['user'];
+    next();
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('accepts a device token while static API keys are turned off', async () => {
+    const deps = makeDeps(makeConfig({ enabled: false }, { enabled: false }));
+    const next = jest.fn();
+    const req = makeReq({ authorization: 'Bearer lcat_abc' }) as Request;
+
+    await createRemoteAgentAuth({ ...asDeps(deps), deviceBearerAuth })(req, makeRes().res, next);
+
+    expect(deviceBearerAuth).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith();
+    expect(deps.apiKeyMiddleware).not.toHaveBeenCalled();
+    expect(deps.getAppConfig).not.toHaveBeenCalled();
+  });
+
+  it('still rejects a static API key when API keys are turned off', async () => {
+    const deps = makeDeps(makeConfig({ enabled: false }, { enabled: false }));
+    const next = jest.fn();
+    const { res, status } = makeRes();
+
+    await createRemoteAgentAuth({ ...asDeps(deps), deviceBearerAuth })(
+      makeReq({ authorization: 'Bearer sk-legacy' }) as Request,
+      res,
+      next,
+    );
+
+    expect(status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
+    expect(deviceBearerAuth).not.toHaveBeenCalled();
+    expect(deps.apiKeyMiddleware).not.toHaveBeenCalled();
+  });
+});

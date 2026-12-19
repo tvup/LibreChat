@@ -795,6 +795,25 @@ export function deleteAgentApiKey(id: string): Promise<void> {
   return request.delete(endpoints.apiKeyById(id));
 }
 
+export function getDeviceAuthorization(userCode: string): Promise<t.TDeviceAuthorization> {
+  return request.get(endpoints.deviceAuthorization(userCode));
+}
+
+export function decideDeviceAuthorization({
+  userCode,
+  approve,
+}: t.TDeviceAuthorizationDecision): Promise<t.TDeviceAuthorizationDecisionResponse> {
+  return request.post(endpoints.deviceAuthorization(userCode), { approve });
+}
+
+export function getDeviceSessions(): Promise<t.TDeviceSession[]> {
+  return request.get(endpoints.deviceSessions());
+}
+
+export function revokeDeviceSession(id: string): Promise<void> {
+  return request.delete(endpoints.deviceSessionById(id));
+}
+
 export function getPresets(): Promise<s.TPreset[]> {
   return request.get(endpoints.presets());
 }
